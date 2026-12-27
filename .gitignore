@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# Build output
+/target/
+node_modules/
+dist/
+.output/
+.vinxi/
+coverage/
+.turbo/
+*.tsbuildinfo
+# Local configuration and secrets (never committed; see deploy/selfhost/.env.example)
+.env
+.env.*
+!.env.example
+# Self-host backups written by the pg_dump sidecar
+deploy/selfhost/backups/
+# Editors and OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+# a11y gate output (tools/check-a11y.mjs --screenshots)
+gallery-screenshots/
+provider-portal-screenshots/

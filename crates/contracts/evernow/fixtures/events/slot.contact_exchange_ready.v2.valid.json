@@ -1,0 +1,16 @@
+{
+  "amount_minor": 6000,
+  "buyer": "01M67GCNYG91CFC68S7X0JFTWB",
+  "buyer_handle": "cbuyer11742300x4",
+  "charged_minor": 6300,
+  "currency": "USD",
+  "escrow": false,
+  "schema_version": 2,
+  "seller": "cteam914245000x1",
+  "slot": "01M67GCNZTJFHM4KGQ4H106ZWX",
+  "slot_id": "01M67GCNZTJFHM4KGQ4H106ZWX",
+  "slot_window": {
+    "end": "2026-10-30T22:25:20.251263Z",
+    "start": "2026-10-30T21:25:20.251263Z"
+  }
+}

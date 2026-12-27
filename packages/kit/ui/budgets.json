@@ -1,0 +1,101 @@
+{
+  "_about": "Per-component JS budgets of @ever-ops/ui (gzip bytes; each module bundled alone with Kobalte, solid-js external). budget = baseline + 10 %. Re-record with `node tools/check-kit-budgets.mjs --update` and justify growth in the PR's Self-review.",
+  "components": {
+    "agent-identity-preview.tsx": {
+      "baseline": 3284,
+      "budget": 3613
+    },
+    "avatar.tsx": {
+      "baseline": 1482,
+      "budget": 1631
+    },
+    "badge.tsx": {
+      "baseline": 3476,
+      "budget": 3824
+    },
+    "button.tsx": {
+      "baseline": 3427,
+      "budget": 3770
+    },
+    "card.tsx": {
+      "baseline": 1342,
+      "budget": 1477
+    },
+    "cards.tsx": {
+      "baseline": 8890,
+      "budget": 9779
+    },
+    "choice.tsx": {
+      "baseline": 7578,
+      "budget": 8336
+    },
+    "command.tsx": {
+      "baseline": 13454,
+      "budget": 14800
+    },
+    "data.tsx": {
+      "baseline": 8100,
+      "budget": 8910
+    },
+    "disclosure.tsx": {
+      "baseline": 19042,
+      "budget": 20947
+    },
+    "field.tsx": {
+      "baseline": 589,
+      "budget": 648
+    },
+    "gate.tsx": {
+      "baseline": 19594,
+      "budget": 21554
+    },
+    "hours.tsx": {
+      "baseline": 3507,
+      "budget": 3858
+    },
+    "layout.tsx": {
+      "baseline": 1424,
+      "budget": 1567
+    },
+    "logo.tsx": {
+      "baseline": 5071,
+      "budget": 5579
+    },
+    "menu.tsx": {
+      "baseline": 32760,
+      "budget": 36036
+    },
+    "overlay.tsx": {
+      "baseline": 25181,
+      "budget": 27700
+    },
+    "price.tsx": {
+      "baseline": 3273,
+      "budget": 3601
+    },
+    "provider-switcher.tsx": {
+      "baseline": 33830,
+      "budget": 37213
+    },
+    "select.tsx": {
+      "baseline": 36653,
+      "budget": 40319
+    },
+    "spinner.tsx": {
+      "baseline": 668,
+      "budget": 735
+    },
+    "state.tsx": {
+      "baseline": 653,
+      "budget": 719
+    },
+    "text-field.tsx": {
+      "baseline": 5222,
+      "budget": 5745
+    },
+    "theme-toggle.tsx": {
+      "baseline": 4100,
+      "budget": 4510
+    }
+  }
+}

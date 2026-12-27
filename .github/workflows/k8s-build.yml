@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0
+# Images for the hosted environments (deployment-spec §4): ghcr.io/ever-co/ever-ops-{server,web,admin} tagged by
+# branch (:dev / :stage / :prod) + :sha-<7>, and the self-host all-in-one ghcr.io/ever-co/ever-ops on main. Every
+# image boots once before its tags are trusted (`boot-smoke`: the build sha must come back).
+#
+# GATED: on GitHub Actions the job runs only when the repository/org variable EVER_OPS_IMAGES_ENABLED is 'true', so
+# no job queues forever on a runner pool this repository cannot use. In-cluster CI (Argo Workflows running this file
+# unchanged with act, CI_IN_CLUSTER=true) runs it too; see deploy/ever-one/app.json for an example manifest.
+name: k8s-build
+
+on:
+  push:
+    branches: [develop, stage, main]
+  workflow_dispatch:
+
+concurrency:
+  group: k8s-build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  images:
+    if: ${{ vars.EVER_OPS_IMAGES_ENABLED == 'true' || vars.CI_IN_CLUSTER == 'true' }}
+    runs-on: ${{ vars.RUNNER_LINUX_X64_16 || 'ubuntu-latest' }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        image: [server, web, admin, allinone]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tags for this branch
+        id: tags
+        run: |
+          case "${GITHUB_REF_NAME}" in
+            develop) env=dev ;; stage) env=stage ;; main) env=prod ;; *) env=manual ;;
+          esac
+          sha="${GITHUB_SHA::7}"
+          if [ "${{ matrix.image }}" = allinone ]; then
+            if [ "$env" != prod ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+            name=ghcr.io/ever-co/ever-ops
+            tags="$name:latest,$name:sha-$sha"
+          else
+            name=ghcr.io/ever-co/ever-ops-${{ matrix.image }}
+            tags="$name:$env,$name:sha-$sha"
+          fi
+          { echo "name=$name"; echo "tags=$tags"; echo "sha=$sha"; echo "skip=false"; } >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v4
+        if: steps.tags.outputs.skip != 'true'
+      - uses: docker/login-action@v4
+        if: steps.tags.outputs.skip != 'true'
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Build (load locally for the boot smoke)
+        if: steps.tags.outputs.skip != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/docker/${{ matrix.image }}/Dockerfile
+          build-args: |
+            EVER_OPS_BUILD_SHA=${{ steps.tags.outputs.sha }}
+            VERDACCIO_REGISTRY=${{ vars.VERDACCIO_REGISTRY }}
+          tags: ${{ steps.tags.outputs.name }}:candidate
+          load: true
+          cache-from: type=registry,ref=${{ steps.tags.outputs.name }}:buildcache
+      - name: Boot smoke (the build sha must come back)
+        if: steps.tags.outputs.skip != 'true'
+        run: |
+          img='${{ steps.tags.outputs.name }}:candidate'; sha='${{ steps.tags.outputs.sha }}'
+          case '${{ matrix.image }}' in
+            server|allinone)
+              # each program under its name and under the old name that manifests still call
+              for pair in ever-ops-server:ever-ops-server ever-ops:ever-ops-server ever-ops-admin:ever-ops-admin ever-ops-cli:ever-ops-admin; do
+                out="$(docker run --rm --entrypoint "${pair%%:*}" "$img" --version)"
+                echo "${pair%%:*}: $out"; [ "$out" = "${pair##*:} $sha" ]
+              done ;;
+            web|admin)
+              id="$(docker run -d -e EVER_OPS_API_URL=http://127.0.0.1:9 -e EVER_OPS_WEB_PORT=3000 -e EVER_OPS_ADMIN_PORT=3000 -p 127.0.0.1:3999:3000 "$img")"
+              for _ in $(seq 1 30); do curl -fsS http://127.0.0.1:3999/healthz && break; sleep 1; done
+              body="$(curl -fsS http://127.0.0.1:3999/healthz)"; docker rm -f "$id" >/dev/null
+              echo "$body"; grep -q "\"build\":\"$sha\"" <<<"$body" ;;
+          esac
+      - name: Push
+        if: steps.tags.outputs.skip != 'true'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: deploy/docker/${{ matrix.image }}/Dockerfile
+          build-args: |
+            EVER_OPS_BUILD_SHA=${{ steps.tags.outputs.sha }}
+            VERDACCIO_REGISTRY=${{ vars.VERDACCIO_REGISTRY }}
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          cache-from: type=registry,ref=${{ steps.tags.outputs.name }}:buildcache
+          cache-to: type=registry,ref=${{ steps.tags.outputs.name }}:buildcache,mode=max

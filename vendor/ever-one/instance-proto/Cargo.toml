@@ -1,0 +1,21 @@
+# Vendored from ever-co/one @ platform-api-v1.0.0 — see ../VENDORED.md.
+# Only this manifest differs from the tag: workspace-inherited keys are written out.
+[package]
+name = "ever-one-instance-proto"
+description = "The Runtime API (/v1/instance/*) Ever One owns and controllers implement (spec 014, instance-agent spec §0A): the link frame catalogue, enrollment and its one error set, meter events, uploads, GitHub tokens, the secrets lease."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/ever-co/one"
+authors = ["Ever"]
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+time = { workspace = true }
+utoipa = { workspace = true }

@@ -1,0 +1,329 @@
+{
+  "lock_version": 1,
+  "schema_version": 1,
+  "kit_version": "0.1.0",
+  "provider": "sample-agency",
+  "managed": true,
+  "features": [
+    "models.budget.cost",
+    "policy.v1",
+    "mcp.v1",
+    "skills.v1",
+    "agent.profile.v1"
+  ],
+  "release": {
+    "id": "jolt-crane@0.1.0-rc.1",
+    "channel": "stage",
+    "runtime_digest": "bfadc88efaf2c011f44b55cced3a417a28c6d470ad24ae3a75b17eca99587339",
+    "min_instance_agent": "0.1.0",
+    "min_image": "2026.10"
+  },
+  "manifest": {
+    "agent": {
+      "avatar": "assets/avatar.png",
+      "avatar_dark": "assets/avatar-dark.png",
+      "bio": "A pragmatic full-stack engineer for PHP/Laravel and Node shops. Reads a legacy codebase in an afternoon and ships the first safe PR the same day.",
+      "experience_summary": "New to client work: Jolt is built from Sample Agency's playbooks for React, PHP, Laravel and is evaluated on every release. Its track record starts with its first operated engagements.",
+      "good_at": [
+        "Laravel + React features end to end",
+        "REST APIs with tests",
+        "\"make the old thing safe to change\" refactors"
+      ],
+      "identity": {
+        "display_name": "Jolt Crane",
+        "email": "jolt@agents.sample-agency.example.com",
+        "git_author_email": "jolt-crane@agents.sample-agency.example.com",
+        "git_author_name": "Jolt Crane (Sample Agents)"
+      },
+      "languages": [
+        "en"
+      ],
+      "mode": "operated",
+      "name": "Jolt Crane",
+      "provider": "sample-agency",
+      "skills": [
+        "React",
+        "PHP",
+        "Laravel",
+        "ExpressJS",
+        "Node.js"
+      ],
+      "slug": "jolt-crane",
+      "specialization": "full-stack",
+      "summary": "A pragmatic full-stack engineer for PHP/Laravel and Node shops.",
+      "tier": "senior",
+      "title": "Virtual Senior Full Stack Engineer"
+    },
+    "connectors": {
+      "allowed": [
+        "slack",
+        "telegram",
+        "discord",
+        "linear",
+        "plane",
+        "github",
+        "email"
+      ],
+      "github": {
+        "token_permissions": [
+          "contents:write",
+          "metadata:read",
+          "pull_requests:read",
+          "issues:read",
+          "checks:read",
+          "actions:read"
+        ]
+      },
+      "required": [
+        "github"
+      ]
+    },
+    "data": {
+      "class": "client-code",
+      "pii_expected": false,
+      "residency": [
+        "eu"
+      ],
+      "screenshots": "on-demand",
+      "zero_retention_providers": false
+    },
+    "evals": {
+      "budget_usd": 25.0,
+      "dir": "evals",
+      "pass_threshold": 0.9,
+      "runs_per_task": 3,
+      "smoke": [
+        "smoke-hello-repo"
+      ]
+    },
+    "listing": {
+      "channels": [
+        "ever-now",
+        "ever-works"
+      ],
+      "featured": true,
+      "listed": false,
+      "order": 2,
+      "public": true,
+      "search_keywords": [
+        "react",
+        "php",
+        "laravel",
+        "expressjs",
+        "node.js"
+      ],
+      "tags": [
+        "React",
+        "PHP",
+        "Laravel",
+        "ExpressJS",
+        "Node.js"
+      ]
+    },
+    "machine": {
+      "arch": "x86_64",
+      "browsers": true,
+      "disk_gb": 80,
+      "docker": true,
+      "egress_allow": [
+        "packagist.org",
+        "repo.packagist.org",
+        "getcomposer.org"
+      ],
+      "image_min": "2026.10",
+      "proxmox_profile": "agent-4c8g",
+      "size": "cpx31",
+      "toolchains": [
+        "php@8.4",
+        "composer@2"
+      ]
+    },
+    "models": {
+      "allowed_providers": [
+        "anthropic",
+        "openai"
+      ],
+      "budget": {
+        "cost_usd_per_hour": 10.0,
+        "on_exhausted": "pause_task",
+        "tokens_per_hour": 2500000,
+        "warn_ratio": 0.8
+      },
+      "classes": {
+        "chat": {
+          "fallbacks": [
+            "openai/gpt-5"
+          ],
+          "max_output_tokens": 4000,
+          "model": "anthropic/claude-sonnet-5-5",
+          "effort": "medium"
+        },
+        "cheap": {
+          "effort": "low",
+          "fallbacks": [
+            "openai/gpt-5-mini"
+          ],
+          "max_output_tokens": 2000,
+          "model": "anthropic/claude-haiku-5-5"
+        },
+        "code": {
+          "fallbacks": [
+            "openai/gpt-5-codex"
+          ],
+          "model": "anthropic/claude-sonnet-5-5",
+          "max_output_tokens": 32000,
+          "effort": "medium"
+        },
+        "plan": {
+          "effort": "high",
+          "fallbacks": [
+            "anthropic/claude-sonnet-5-5",
+            "openai/gpt-5"
+          ],
+          "model": "anthropic/claude-opus-5-5",
+          "max_output_tokens": 32000
+        },
+        "review": {
+          "effort": "high",
+          "fallbacks": [
+            "anthropic/claude-sonnet-5-5",
+            "openai/gpt-5"
+          ],
+          "model": "anthropic/claude-opus-5-5",
+          "max_output_tokens": 32000
+        }
+      },
+      "default_class": "code"
+    },
+    "operators": {
+      "certified": [
+        "rhea.s"
+      ],
+      "lead": "rhea.s"
+    },
+    "policy": {
+      "auto_ack_chat": true,
+      "auto_approved": [
+        "message.ack",
+        "message.progress",
+        "comment.progress",
+        "issue.comment.internal",
+        "branch.push",
+        "pr.draft"
+      ],
+      "forbidden": [
+        "pr.merge",
+        "branch.push_default",
+        "branch.force_push",
+        "branch.delete",
+        "repo.create",
+        "repo.delete",
+        "repo.settings",
+        "member.invite",
+        "secret.write",
+        "webhook.create"
+      ],
+      "idle_timeout_minutes": 5,
+      "max_parallel_tasks": 1,
+      "max_retries": 2,
+      "max_task_minutes": 240,
+      "outbound_requires_approval": [
+        "message.reply",
+        "message.post",
+        "message.external",
+        "email.send",
+        "comment.issue",
+        "comment.pr",
+        "issue.create",
+        "issue.transition",
+        "issue.close",
+        "issue.assign",
+        "label.add",
+        "pr.ready",
+        "pr.review",
+        "deploy.preview",
+        "secret.read",
+        "deploy.production"
+      ],
+      "stuck_after_minutes": 30
+    },
+    "pricing": {
+      "currency": "USD",
+      "ladder": "standard",
+      "min_block_hours": 4,
+      "rate_cents": 2900,
+      "trial_eligible": true,
+      "trial_minutes": 240
+    },
+    "release": {
+      "breaking": false,
+      "channel": "stage",
+      "min_instance_agent": "0.1.0",
+      "upgrade": "operator",
+      "version": "0.1.0-rc.1"
+    },
+    "runtime": {
+      "claude-code": {
+        "max_turns": 250,
+        "permission_mode": "acceptEdits",
+        "version_req": ">=2.3, <3",
+        "config_dir": "runtimes/claude-code",
+        "prompt_dir": "prompts/claude-code"
+      },
+      "codex": {
+        "reasoning_effort": "medium",
+        "sandbox": "workspace-write",
+        "version_req": ">=0.60, <1",
+        "max_turns": 200,
+        "config_dir": "runtimes/codex",
+        "prompt_dir": "prompts/codex"
+      },
+      "default": "claude-code",
+      "supported": [
+        "claude-code",
+        "codex"
+      ]
+    },
+    "schema_version": 1
+  },
+  "manifest_sha256": "f68f96e6e234a0fecdfdd92d4ed8d279d80e959425a0368d6ea82f6a3dbdb3ab",
+  "skills": [
+    {
+      "name": "laravel-migrations",
+      "kind": "skill",
+      "sha256": "6a60c89638a5dc243ccdf1a9f468d4f797cfda9dee8f468f50b66373cdca4cb9",
+      "runtimes": [
+        "claude-code",
+        "codex"
+      ]
+    },
+    {
+      "name": "triage-dependabot-pr",
+      "kind": "runbook",
+      "sha256": "b5b7096b3f80e741fbfc2d90a7eed1ebb0ccb792bf315755a7a31be9cf3c8490",
+      "runtimes": [
+        "claude-code",
+        "codex"
+      ]
+    }
+  ],
+  "mcp": [
+    {
+      "name": "playwright",
+      "source": "npm",
+      "package": "@playwright/mcp",
+      "version": "0.0.41",
+      "integrity": "sha512-johVxuGGtT5DeFMLnNw5pq+oEjNCHNckNOkh8xipnReHoRPuUDp5jpalXcz2p6vKEA6E98q3+Hyt0RXo1gwoJg=="
+    }
+  ],
+  "prompts": {
+    "common": [
+      "ack.md.j2",
+      "brief.md.j2",
+      "diary-summary.md.j2",
+      "system.md"
+    ],
+    "claude-code": [],
+    "codex": []
+  }
+}

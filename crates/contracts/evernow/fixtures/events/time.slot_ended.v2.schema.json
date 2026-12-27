@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ever-now:events:time.slot_ended:v2",
+  "title": "time.slot_ended v2",
+  "description": "A purchased block's time has passed. Version 2 adds slot_id.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slot_id",
+    "sale",
+    "slot",
+    "seller",
+    "buyer",
+    "charged_minor",
+    "currency",
+    "escrow",
+    "refusal_closes"
+  ],
+  "properties": {
+    "sale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sale's identity — the capture reference. Stable across re-deliveries."
+    },
+    "slot": {
+      "$ref": "#/$defs/window"
+    },
+    "seller": {
+      "$ref": "#/$defs/handle"
+    },
+    "buyer": {
+      "$ref": "#/$defs/account"
+    },
+    "charged_minor": {
+      "$ref": "#/$defs/minor"
+    },
+    "currency": {
+      "$ref": "#/$defs/currency"
+    },
+    "escrow": {
+      "type": "boolean"
+    },
+    "refusal_closes": {
+      "$ref": "#/$defs/datetime",
+      "description": "When the buyer's right to say the time was not given closes."
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "The version of the shape this body was written at — at least 2, so a body written at a later version (a strict superset) still validates against this one. Always present from version 2 on."
+    },
+    "slot_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sold slot's id (p_auction.slot.id). Private: it joins to the buyer."
+    }
+  },
+  "$defs": {
+    "datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window": {
+      "type": "object",
+      "description": "A purchased block: when it starts and when it ends.",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/datetime"
+        },
+        "end": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code of every amount beside it."
+    },
+    "minor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "An amount in the currency's minor units (cents)."
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An account id (a ULID). Private: never on the public stream."
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A seller's public handle."
+    }
+  }
+}

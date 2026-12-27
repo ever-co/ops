@@ -1,0 +1,33 @@
+{
+  "changed": ["mode", "list_price_minor", "offers"],
+  "listing": {
+    "block_nanos": "3600000000000",
+    "currency": "USD",
+    "escrow": true,
+    "floor_minor": 8000,
+    "lead_offset_nanos": "0",
+    "paused": false,
+    "pending_floor_minor": null,
+    "start_rule": "queue",
+    "mode": "fixed_price",
+    "list_price_minor": 2900,
+    "offers": [
+      {
+        "hours": 10,
+        "discount_bps": 1000
+      },
+      {
+        "hours": 40,
+        "discount_bps": 1500
+      }
+    ],
+    "billing_mode": null
+  },
+  "schema_version": 1,
+  "seller": "cteam914245000x1",
+  "seller_handle": "cteam914245000x1",
+  "source": "engine",
+  "updated_at": "2026-10-31T09:12:44.512Z",
+  "version": "4f1c0a9be27d3c55",
+  "workspace_id": "01M67GCNTV5BVRXJH00Z5VXJEJ"
+}

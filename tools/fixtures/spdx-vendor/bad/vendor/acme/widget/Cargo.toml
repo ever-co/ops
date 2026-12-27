@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Known-bad control for tools/check-spdx.mjs rule 4: a vendored tree with no VENDORED.md, no
+# Apache LICENSE, and a crate under another licence. The checker MUST reject all three.
+[package]
+name = "acme-widget"
+version = "0.1.0"
+license = "GPL-3.0-only"

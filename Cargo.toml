@@ -1,0 +1,221 @@
+# SPDX-License-Identifier: Apache-2.0
+# =============================================================================
+#  Ever Ops™ — mission control for operated AI agents, teams and humans. Rust workspace.
+#
+#  Tiers (docs/architecture.md §13): T0 core → T1 contracts → T2 primitives → T3 domain →
+#  T4 host → T5 plugins → T6 bins. No crate depends UPWARD, plugins never depend on each other,
+#  the domain tier never reaches host / plugins / bins, and a cycle is a build failure.
+#  `tools/check-crate-tiers.mjs` turns all of that into a CI failure (with a known-bad control).
+#
+#  Layout and crate names follow Ever Now (`ever-co/now`) with the `ever-ops-*` prefix.
+# =============================================================================
+
+[workspace]
+resolver = "3"
+members = [
+  # ── T0 core ────────────────────────────────────────────────────────────────
+  "crates/core",                          # ever-ops-core: errors, principal, ids, money, env config
+  "crates/test-utils",                    # ever-ops-test-utils: throwaway Postgres databases, fixed clock
+  # ── T1 contracts ───────────────────────────────────────────────────────────
+  "crates/plugin-api",                    # ever-ops-plugin-api: the plugin model
+  "crates/contracts/notifier",            # ever-ops-notifier-api: mail delivery seam
+  "crates/contracts/storage",
+  "crates/contracts/payouts",
+  "crates/contracts/platform",            # ever-ops-platform-api: the Ever One contract
+  "crates/contracts/connector",
+  "crates/contracts/evernow",
+  # ── T2 primitives ──────────────────────────────────────────────────────────
+  "crates/db",                            # ever-ops-db: pools, migrations, tenant transactions
+  "crates/auth",                          # ever-ops-auth: magic link, sessions, identity issuers (OIDC seam)
+  "crates/realtime",
+  "crates/ledger",
+  # ── T3 domain ──────────────────────────────────────────────────────────────
+  "crates/domain/providers",              # tenancy: providers and their members
+  "crates/domain/identities",             # users, identities, customer orgs, memberships
+  "crates/domain/catalog",
+  "crates/domain/teams",
+  "crates/domain/engagements",
+  "crates/domain/instances",
+  "crates/domain/meter",
+  "crates/domain/usage",
+  "crates/domain/payouts",
+  "crates/domain/gates",
+  "crates/domain/scheduler",
+  "crates/domain/retention",
+  "crates/domain/diary",
+  "crates/domain/approvals",
+  "crates/domain/time-logs",
+  "crates/domain/trials",
+  "crates/domain/audit",
+  "crates/domain/gateway",               # the connector gateway: policy gate, redaction, apps, connections, ingress
+  # ── T4 host ────────────────────────────────────────────────────────────────
+  "crates/plugin-host",                   # ever-ops-plugin-host: registry + feature flags
+  # ── T5 plugins (no sibling edges) ──────────────────────────────────────────
+  "crates/plugins/notify",                # mail templates + SMTP / none delivery
+  "crates/plugins/mail-resend",           # Resend delivery
+  "crates/plugins/storage-s3",
+  "crates/plugins/storage-fs",
+  "crates/plugins/payouts-stripe-connect",
+  "crates/plugins/payouts-fake",
+  "crates/plugins/webhooks",
+  "crates/plugins/share",
+  "crates/plugins/platform-ever-one",
+  "crates/plugins/platform-fake",
+  "crates/plugins/connector-slack",
+  "crates/plugins/connector-telegram",
+  "crates/plugins/connector-discord",
+  "crates/plugins/connector-linear",
+  "crates/plugins/connector-plane",
+  "crates/plugins/connector-github",
+  "crates/plugins/connector-email",
+  "crates/plugins/connector-fake",        # test double: the buyer's tools over HTTP (never a service)
+  "crates/plugins/evernow",
+  "crates/plugins/evernow-fake",
+  "crates/plugins/catalog-everworks",
+  # ── T6 bins (composition roots) ────────────────────────────────────────────
+  "crates/api",                           # role libs api / instance / hooks
+  "crates/gateway",                       # role lib gateway
+  "crates/worker",                        # role lib worker
+  "crates/server",                        # binary `ever-ops-server --roles api,worker,gateway,instance,hooks`
+  "crates/cli",                           # binary `ever-ops-admin`
+  "crates/integration-tests",             # cross-crate proofs against real Postgres (publish = false)
+  # ── vendored (outside the tiers; vendor/ever-one/VENDORED.md) ─────────────────
+  #  Ever One's platform contract at the git tag `platform-api-v1.0.0`, byte-identical sources,
+  #  Apache-2.0, vendored so a build needs no access to `ever-co/one`.
+  "vendor/ever-one/platform-api",         # ever-one-platform-api: Provisioner + Inference wire types
+  "vendor/ever-one/instance-proto",       # ever-one-instance-proto: the Runtime API (/v1/instance/*)
+  "vendor/ever-one/platform-client",      # ever-one-platform-client: the Rust client (platform-ever-one uses it)
+  "vendor/ever-one/platform-fake",        # ever-one-platform-fake: the in-memory platform API for tests
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/ever-co/ops"
+authors = ["Ever Co. LTD and contributors"]
+publish = false
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+must_use_candidate = "allow"
+doc_markdown = "allow"
+unused_async = "allow"
+similar_names = "allow"
+unwrap_used = "deny"
+expect_used = "warn"
+print_stdout = "deny"
+print_stderr = "deny"
+dbg_macro = "deny"
+todo = "warn"
+
+[workspace.dependencies]
+# ── async runtime + HTTP ──────────────────────────────────────────────────────
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "time", "sync", "net"] }
+axum = { version = "0.8", features = ["macros"] }
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["trace", "catch-panic", "timeout", "limit"] }
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "json"] }
+# ── data ──────────────────────────────────────────────────────────────────────
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sqlx = { version = "0.9", default-features = false, features = ["runtime-tokio", "tls-rustls", "postgres", "macros", "migrate", "time", "uuid", "json"] }
+uuid = { version = "1", features = ["v4", "v7", "serde"] }
+time = { version = "0.3", features = ["serde", "formatting", "parsing", "macros"] }
+# ── errors, logging, CLI ──────────────────────────────────────────────────────
+thiserror = "2"
+anyhow = "1"
+async-trait = "0.1"
+futures-util = { version = "0.3", default-features = false, features = ["alloc"] }   # join_all, stream::unfold
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+clap = { version = "4", features = ["derive", "env"] }
+# ── crypto + encoding ─────────────────────────────────────────────────────────
+sha2 = "0.10"
+rand = "0.9"
+base64 = "0.22"
+hex = "0.4"
+url = "2"
+hmac = "0.12"                       # TOTP (RFC 6238) — with sha1 0.10 on the same digest 0.10 as sha2
+sha1 = "0.10"
+chacha20poly1305 = "0.10"           # TOTP seeds sealed with XChaCha20-Poly1305 under EVER_OPS_TOTP_KEY
+# ── mail ──────────────────────────────────────────────────────────────────────
+lettre = { version = "0.11", default-features = false, features = ["builder", "smtp-transport", "tokio1", "tokio1-rustls", "ring", "webpki-roots", "hostname"] }
+# ── Ever One contract (vendored crates); Ever Ops's OpenAPI from its types ─────
+utoipa = { version = "5", features = ["axum_extras", "time", "ulid", "uuid"] }
+utoipa-axum = "0.2"
+ulid = { version = "1", features = ["serde"] }
+rust_decimal = { version = "1", features = ["serde-with-str"] }
+rcgen = { version = "0.14", features = ["x509-parser"] }
+# ── error tracking (GlitchTip speaks the Sentry protocol) ───────────────
+sentry = { version = "0.49", default-features = false, features = ["backtrace", "contexts", "panic", "reqwest", "rustls"] }
+# ── tests ─────────────────────────────────────────────────────────────────────
+jsonschema = { version = "0.60", default-features = false }
+toml = "1"                         # import-provider-roster: the roster file (`ever-ops.roster/1`)
+ring = "0.17"                                                       # Ed25519 checks of Ever One's pushed events
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }   # instance mTLS listener
+tokio-rustls = { version = "0.26", default-features = false, features = ["ring", "tls12"] }
+hyper-util = { version = "0.1", features = ["server-auto", "service", "tokio"] }
+regex = "1"                                                         # the gateway's secret patterns
+redis = { version = "0.32", default-features = false, features = ["aio", "tokio-comp", "streams"] }   # Valkey streams (gateway)
+twox-hash = { version = "2", default-features = false, features = ["xxhash64"] }   # stable stream shards
+x509-parser = "0.18"                                                # the instance certificate's URI SAN + serial   # responses validated against /v1/openapi.json
+
+# ── workspace crates ──────────────────────────────────────────────────────────
+ever-ops-core = { path = "crates/core" }
+ever-ops-test-utils = { path = "crates/test-utils" }
+ever-ops-plugin-api = { path = "crates/plugin-api" }
+ever-ops-notifier-api = { path = "crates/contracts/notifier" }
+ever-ops-platform-api = { path = "crates/contracts/platform" }
+ever-ops-payouts-api = { path = "crates/contracts/payouts" }
+ever-ops-evernow-api = { path = "crates/contracts/evernow" }
+ever-ops-connector-api = { path = "crates/contracts/connector" }
+ever-ops-db = { path = "crates/db" }
+ever-ops-auth = { path = "crates/auth" }
+ever-ops-realtime = { path = "crates/realtime" }
+ever-ops-domain-providers = { path = "crates/domain/providers" }
+ever-ops-domain-identities = { path = "crates/domain/identities" }
+ever-ops-domain-catalog = { path = "crates/domain/catalog" }
+ever-ops-domain-teams = { path = "crates/domain/teams" }
+ever-ops-domain-engagements = { path = "crates/domain/engagements" }
+ever-ops-domain-instances = { path = "crates/domain/instances" }
+ever-ops-domain-meter = { path = "crates/domain/meter" }
+ever-ops-domain-usage = { path = "crates/domain/usage" }
+ever-ops-domain-payouts = { path = "crates/domain/payouts" }
+ever-ops-domain-approvals = { path = "crates/domain/approvals" }
+ever-ops-domain-diary = { path = "crates/domain/diary" }
+ever-ops-domain-time-logs = { path = "crates/domain/time-logs" }
+ever-ops-domain-gateway = { path = "crates/domain/gateway" }
+ever-ops-plugin-host = { path = "crates/plugin-host" }
+ever-ops-plugin-notify = { path = "crates/plugins/notify" }
+ever-ops-plugin-mail-resend = { path = "crates/plugins/mail-resend" }
+ever-ops-plugin-platform-fake = { path = "crates/plugins/platform-fake" }
+ever-ops-plugin-platform-ever-one = { path = "crates/plugins/platform-ever-one" }
+ever-ops-plugin-evernow = { path = "crates/plugins/evernow" }
+ever-ops-plugin-evernow-fake = { path = "crates/plugins/evernow-fake" }
+ever-ops-plugin-payouts-fake = { path = "crates/plugins/payouts-fake" }
+ever-ops-plugin-webhooks = { path = "crates/plugins/webhooks" }
+ever-ops-plugin-connector-linear = { path = "crates/plugins/connector-linear" }
+ever-ops-plugin-connector-fake = { path = "crates/plugins/connector-fake" }
+ever-ops-api = { path = "crates/api" }
+ever-ops-gateway = { path = "crates/gateway" }
+ever-ops-worker = { path = "crates/worker" }
+# vendored Ever One crates (vendor/ever-one/VENDORED.md)
+ever-one-platform-api = { path = "vendor/ever-one/platform-api" }
+ever-one-instance-proto = { path = "vendor/ever-one/instance-proto" }
+ever-one-platform-client = { path = "vendor/ever-one/platform-client" }
+ever-one-platform-fake = { path = "vendor/ever-one/platform-fake" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "debuginfo"

@@ -1,0 +1,12 @@
+# Tenant tables (an `org_id` / `provider_id` column) WITHOUT row-level security, one per line:
+#   <table>  # <reason>
+# A reason is required. check-tenancy fails on a stale entry; the runtime probe
+# (crates/integration-tests/tests/tenancy.rs) proves the app role (ever_ops_app) cannot SELECT any table listed here.
+ops_rail_call   # infrastructure: outbound money calls, written and read by the worker only (A9); provider_id is a dimension
+webhook_inbox  # infrastructure: the hooks role may INSERT a delivery but never read one back; the worker processes it
+legacy_import_runs     # staff / CLI only (ever-ops-admin import-legacy-catalog); no app grant (data-model §8 "legacy_import_*: no")
+notifications          # per-user rows (org / provider are context, not owner); RLS has no user key (no user key column): the API reads them through the system pool filtered by the session user
+analytics_events       # worker only: the own-DB copy before PostHog (data-model §8 "no (worker)")
+provider_applications  # staff routes only; the public form inserts through the system pool; provider_id is set by "Invite to onboard"
+slas                   # staff table; providers read their own (tightened) rows through the API's system pool
+stripe_transfer_import # worker only: Stripe Connect transfer import for reconciliation R10; provider_id is the transfer's metadata dimension

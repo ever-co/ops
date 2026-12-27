@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Every text file is stored and checked out with LF endings, on every OS (shell scripts and
+# Dockerfiles break on CRLF inside Linux containers).
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary

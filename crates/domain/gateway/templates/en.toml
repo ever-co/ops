@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Instant acknowledgements, the disclosure intro and the footers the gateway posts in buyers' tools
+# (connector-gateway-spec §6.6, §6.7, §7.5). Inside buyers' tools the platform is named "via Ever" only;
+#`disclose.*` is fixed by Ever Ops (a provider may word `ack.*` only).
+# Variables (allow-list): {agent_first_name} {agent_full_name} {operator_name} {org_name} {portal_url}
+# {provider_name} {team_name} {profile_url} {start_at} — never any text from an event.
+
+[ack]
+start = "On it — I'm {agent_first_name}. I'll report back in this thread."
+start_team = "On it — I'm {agent_first_name}, from {team_name}. I'll report back in this thread."
+followup = "Got it, adding this to the current task."
+queued_busy = "Noted — I'm finishing another task first; I'll pick this up next."
+offline_operated = "I'm offline right now. Your request is queued and {operator_name} has been notified."
+offline_automated = "I'm offline right now. Your request is queued and {provider_name} has been notified."
+not_allowed_operated = "I can only take requests from {org_name} members. I've passed this to {operator_name}."
+not_allowed_automated = "I can only take requests from {org_name} members."
+awaiting_approval = "This step needs a person's OK before I do it. An owner can approve it at {portal_url}."
+scheduled = "My work starts at the next free operator slot: {start_at}. Your request is queued and I'll pick it up then."
+hours_exhausted_ever_now = "Your hours with {provider_name} are used up. An owner can buy more hours on Ever Now at {profile_url}."
+hours_exhausted_direct = "Your hours with {provider_name} are used up. Please contact {provider_name} to add hours."
+
+[disclose]
+operated = "Hi, I'm {agent_full_name}, an AI agent operated by {provider_name} via Ever. {operator_name} supervises my work."
+operated_team = "Hi, I'm {agent_full_name} from {team_name}, an AI agent operated by {provider_name} via Ever. {operator_name} leads the team."
+automated_buyer_approves = "Hi, I'm {agent_full_name}, a fully automated AI agent by {provider_name} via Ever. No person reviews each step; anything that can't be undone waits for your approval."
+automated_provider_decides = "Hi, I'm {agent_full_name}, a fully automated AI agent by {provider_name} via Ever. No person reviews each step; {provider_name} has cleared some kinds of steps in advance, and anything else that can't be undone waits for your approval."
+automated_no_gate = "Hi, I'm {agent_full_name}, a fully automated AI agent by {provider_name} via Ever. No person reviews each step and, as your team chose, I act without step-by-step approval."
+automated_team_buyer_approves = "Hi, I'm {agent_full_name} from {team_name}, a fully automated AI agent by {provider_name} via Ever. No person reviews each step; anything that can't be undone waits for your approval."
+automated_team_provider_decides = "Hi, I'm {agent_full_name} from {team_name}, a fully automated AI agent by {provider_name} via Ever. No person reviews each step; {provider_name} has cleared some kinds of steps in advance, and anything else that can't be undone waits for your approval."
+automated_team_no_gate = "Hi, I'm {agent_full_name} from {team_name}, a fully automated AI agent by {provider_name} via Ever. No person reviews each step and, as your team chose, I act without step-by-step approval."
+no_gate_deploys = "Deploys still wait for your approval."
+
+[footer]
+pr_operated = "Opened by {agent_full_name}, an AI agent operated by {provider_name} via Ever. Operator: {operator_name}."
+pr_automated = "Opened by {agent_full_name}, a fully automated AI agent by {provider_name} via Ever."
+pr_team = "Team: {team_name}"
+email_operated = "Sent by an AI agent operated by {provider_name} via Ever."
+email_automated = "Sent by a fully automated AI agent by {provider_name} via Ever."

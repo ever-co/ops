@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ever-now:events:time.slot_started:v1",
+  "title": "time.slot_started v1",
+  "description": "A purchased block's time has begun. Published by the slot.started job at the start; never for a block cancelled before it.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slot_id",
+    "sale",
+    "seller",
+    "seller_handle",
+    "buyer",
+    "slot",
+    "scheduled_start",
+    "workspace_id",
+    "managed_by"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "This shape's version."
+    },
+    "slot_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sold slot's id (p_auction.slot.id). Private: it joins to the buyer."
+    },
+    "sale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sale's identity — the capture reference. Stable across re-deliveries."
+    },
+    "seller": {
+      "$ref": "#/$defs/handle"
+    },
+    "seller_handle": {
+      "$ref": "#/$defs/handle"
+    },
+    "buyer": {
+      "$ref": "#/$defs/account"
+    },
+    "slot": {
+      "$ref": "#/$defs/window"
+    },
+    "scheduled_start": {
+      "$ref": "#/$defs/datetime"
+    },
+    "workspace_id": {
+      "type": ["string", "null"]
+    },
+    "managed_by": {
+      "type": ["string", "null"]
+    }
+  },
+  "$defs": {
+    "datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window": {
+      "type": "object",
+      "description": "A purchased block: when it starts and when it ends.",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/datetime"
+        },
+        "end": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An account id (a ULID). Private: never on the public stream."
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A seller's public handle."
+    }
+  }
+}

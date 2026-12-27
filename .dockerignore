@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0
+.git
+**/target
+**/node_modules
+**/dist
+**/.turbo
+deploy/selfhost/.env
+deploy/selfhost/backups
+docs

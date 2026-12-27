@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+packages:
+  - "apps/*"
+  - "packages/*/*"
+
+# The JSX compiler asks for parse5 7, which has an open denial-of-service advisory. The fix is only in 8.
+overrides:
+  "babel-plugin-jsx-dom-expressions>parse5": "8.1.1"

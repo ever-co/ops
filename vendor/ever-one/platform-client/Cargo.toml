@@ -1,0 +1,25 @@
+# Vendored from ever-co/one @ platform-api-v1.0.0 — see ../VENDORED.md.
+# Only this manifest differs from the tag: workspace-inherited keys are written out, and reqwest is
+# pinned to Ever One's 0.12 line (`use_rustls_tls`, rustls + webpki roots) so the source compiles
+# unchanged next to Ever Ops's reqwest 0.13.
+[package]
+name = "ever-one-platform-client"
+description = "The Rust client of the Ever platform API (spec 014): Provisioner API v1 and Inference control API v1 with a client certificate per consumer. Ever Ops's platform-ever-one plugin depends on it."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/ever-co/one"
+authors = ["Ever"]
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+ever-one-platform-api = { workspace = true }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+ulid = { workspace = true }

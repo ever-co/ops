@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-admin"
+description = "Ever Ops T6 binary `ever-ops-admin`: migrate, status, seed, healthcheck, openapi, glitchtip-test, import-provider-roster."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ever-ops-admin"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+clap.workspace = true
+ever-ops-api.workspace = true
+ever-ops-auth.workspace = true
+ever-ops-core.workspace = true
+ever-ops-db.workspace = true
+ever-ops-domain-catalog.workspace = true
+ever-ops-domain-engagements.workspace = true
+ever-ops-evernow-api.workspace = true
+ever-ops-domain-identities.workspace = true
+ever-ops-domain-providers.workspace = true
+ever-ops-plugin-evernow.workspace = true
+ever-ops-plugin-host.workspace = true
+reqwest.workspace = true
+sentry.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

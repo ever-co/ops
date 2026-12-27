@@ -1,0 +1,54 @@
+# SPDX-License-Identifier: Apache-2.0
+# cargo-deny policy: every dependency must be redistributable inside an Apache-2.0 product.
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+  "Apache-2.0",
+  "Apache-2.0 WITH LLVM-exception",
+  "MIT",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Zlib",
+  "Unicode-3.0",
+  "Unlicense",
+  "0BSD",
+  "CDLA-Permissive-2.0",
+]
+confidence-threshold = 0.9
+private = { ignore = true }
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+allow-wildcard-paths = true
+deny = [
+  { name = "openssl", reason = "rustls only: one TLS stack" },
+  { name = "openssl-sys", reason = "rustls only: one TLS stack" },
+  { name = "native-tls", reason = "rustls only: one TLS stack" },
+]
+
+[advisories]
+version = 2
+yanked = "deny"
+ignore = [
+  # `paste` is archived (unmaintained, no vulnerability): a compile-time macro helper reached through
+  # `utoipa-axum` 0.2 (the line that matches utoipa 5, which the vendored Ever One contract pins);
+  # utoipa-axum 0.3 moved to `pastey` but needs utoipa 6. Revisit with the utoipa 6 upgrade.
+  { id = "RUSTSEC-2024-0436", reason = "unmaintained compile-time macro via utoipa-axum 0.2; no vulnerability" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+# Narrow exceptions (one crate each, with the reason; a new crate under these licences still fails).
+[[licenses.exceptions]]
+name = "borrow-or-share"
+allow = ["MIT-0"]
+# MIT No Attribution: MIT without even the notice requirement (OSI-approved, more permissive than MIT).
+# Reaches us only through `jsonschema` (dev-only: the API contract tests validate answers against
+# /v1/openapi.json); nothing of it ships in a binary.

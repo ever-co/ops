@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-domain-x"
+version = "0.0.0"
+
+[dependencies]
+ever-ops-plugin-host.workspace = true

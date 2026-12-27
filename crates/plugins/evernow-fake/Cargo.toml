@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-plugin-evernow-fake"
+description = "Ever Ops T5 test double: Ever Now's seller-workspace API (accounts, profiles, listings, signed webhooks, a console) in memory and over HTTP (`ever-now-fake`), plus usage reports."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+axum.workspace = true
+ever-ops-evernow-api.workspace = true
+ever-ops-plugin-api.workspace = true
+hex.workspace = true
+rand.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+jsonschema.workspace = true
+
+[[bin]]
+name = "ever-now-fake"
+path = "src/bin/ever-now-fake.rs"
+
+[lints]
+workspace = true

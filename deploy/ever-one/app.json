@@ -1,0 +1,257 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ever-co/one/develop/specs/021-container-apps/contracts/ever-app.schema.json",
+  "schema_version": 1,
+  "id": "ever-ops",
+  "name": "Ever Ops",
+  "description": "Ever Ops™ — mission control for operated AI agents, teams and humans: an agency defines its operated agents, automated agents, humans and teams, lists them on Ever Now, runs them on Ever One, and Ever Ops activates buyers, connects tools, enforces the approval gate and meters the hours.",
+  "repo": "example/ops",
+  "license": "Apache-2.0",
+  "modes": ["global"],
+  "images": {
+    "server": "ghcr.io/ever-co/ever-ops-server",
+    "web": "ghcr.io/ever-co/ever-ops-web",
+    "admin": "ghcr.io/ever-co/ever-ops-admin"
+  },
+  "processes": [
+    {
+      "name": "server",
+      "image": "server",
+      "command": [
+        "tini",
+        "--",
+        "sh",
+        "-c",
+        "ever-ops-cli migrate $EVER_OPS_MIGRATE_ARGS && exec ever-ops --roles api,worker,hooks"
+      ],
+      "ports": [
+        {
+          "name": "api",
+          "port": 8080
+        },
+        {
+          "name": "hooks",
+          "port": 8082
+        },
+        {
+          "name": "metrics",
+          "port": 9090
+        }
+      ],
+      "replicas": {
+        "dev": 1,
+        "stage": 1,
+        "prod": 2
+      },
+      "resources": {
+        "requests": {
+          "cpu": "50m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "512Mi"
+        }
+      },
+      "env": {
+        "EVER_OPS_BIND": "0.0.0.0",
+        "EVER_OPS_PORT_API": "8080",
+        "EVER_OPS_PORT_HOOKS": "8082",
+        "EVER_OPS_PORT_METRICS": "9090"
+      },
+      "probes": {
+        "port": "metrics"
+      }
+    },
+    {
+      "name": "web",
+      "image": "web",
+      "ports": [
+        {
+          "name": "http",
+          "port": 3000
+        }
+      ],
+      "replicas": {
+        "dev": 1,
+        "stage": 1,
+        "prod": 2
+      },
+      "resources": {
+        "requests": {
+          "cpu": "50m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "512Mi"
+        }
+      },
+      "env": {
+        "EVER_OPS_WEB_PORT": "3000"
+      },
+      "probes": {
+        "port": "http",
+        "readiness": "/healthz"
+      }
+    },
+    {
+      "name": "admin",
+      "image": "admin",
+      "ports": [
+        {
+          "name": "http",
+          "port": 3001
+        }
+      ],
+      "replicas": {
+        "dev": 1,
+        "stage": 1,
+        "prod": 1
+      },
+      "resources": {
+        "requests": {
+          "cpu": "50m",
+          "memory": "128Mi"
+        },
+        "limits": {
+          "cpu": "1",
+          "memory": "512Mi"
+        }
+      },
+      "env": {
+        "EVER_OPS_ADMIN_PORT": "3001"
+      },
+      "probes": {
+        "port": "http",
+        "readiness": "/healthz"
+      }
+    }
+  ],
+  "health": {
+    "liveness": "/healthz",
+    "readiness": "/readyz"
+  },
+  "routes": [
+    {
+      "name": "web",
+      "host": {
+        "dev": "ops-app-dev.example.com",
+        "stage": "ops-app-stage.example.com",
+        "prod": "ops-app.example.com"
+      },
+      "process": "web",
+      "port": "http",
+      "path": "/"
+    },
+    {
+      "name": "rt",
+      "host": {
+        "dev": "ops-app-dev.example.com",
+        "stage": "ops-app-stage.example.com",
+        "prod": "ops-app.example.com"
+      },
+      "process": "web",
+      "port": "http",
+      "path": "/rt/",
+      "sse": true
+    },
+    {
+      "name": "admin",
+      "host": {
+        "dev": "ops-admin-dev.example.com",
+        "stage": "ops-admin-stage.example.com",
+        "prod": "ops-admin.example.com"
+      },
+      "process": "admin",
+      "port": "http",
+      "path": "/"
+    },
+    {
+      "name": "hooks",
+      "host": {
+        "dev": "ops-hooks-dev.example.com",
+        "stage": "ops-hooks-stage.example.com",
+        "prod": "ops-hooks.example.com"
+      },
+      "process": "server",
+      "port": "hooks",
+      "path": "/v1/webhooks/"
+    }
+  ],
+  "env": {
+    "all": {
+      "EVER_OPS_MODE": "hosted",
+      "EVER_OPS_LOG": "info",
+      "EVER_OPS_TRUSTED_PROXY_HOPS": "1",
+      "EVER_OPS_DB_POOL_SIZE": "2",
+      "EVER_OPS_MAIL_PROVIDER": "resend",
+      "EVER_OPS_MAIL_FROM": "Ever Ops <no-reply@example.com>",
+      "EVER_OPS_MIGRATE_ARGS": ""
+    },
+    "dev": {
+      "EVER_OPS_PUBLIC_URL": "https://ops-app-dev.example.com",
+      "EVER_OPS_ADMIN_URL": "https://ops-admin-dev.example.com",
+      "EVER_OPS_HOOKS_URL": "https://ops-hooks-dev.example.com",
+      "EVER_OPS_API_URL": "http://ever-ops-server:8080",
+      "EVER_OPS_FLAGS": "ever_now.seller_workspace",
+      "EVER_OPS_EVER_NOW_URL": "https://now-dev.example.com",
+      "EVER_OPS_MIGRATE_ARGS": "--i-have-a-backup",
+      "EVER_OPS_MAIL_FROM": "Ever Ops <no-reply@example.com>",
+      "EVER_OPS_OIDC_ISSUERS": "ever_id|https://auth-dev.example.com|ops-web-dev",
+      "EVER_OPS_OIDC_ADMIN_ISSUERS": "ever_id|https://auth-dev.example.com|ops-admin-dev"
+    },
+    "stage": {
+      "EVER_OPS_PUBLIC_URL": "https://ops-app-stage.example.com",
+      "EVER_OPS_ADMIN_URL": "https://ops-admin-stage.example.com",
+      "EVER_OPS_HOOKS_URL": "https://ops-hooks-stage.example.com",
+      "EVER_OPS_API_URL": "http://ever-ops-server:8080",
+      "EVER_OPS_OIDC_ISSUERS": "ever_id|https://auth-stage.example.com|ops-web-stage",
+      "EVER_OPS_OIDC_ADMIN_ISSUERS": "ever_id|https://auth-stage.example.com|ops-admin-stage"
+    },
+    "prod": {
+      "EVER_OPS_PUBLIC_URL": "https://ops-app.example.com",
+      "EVER_OPS_ADMIN_URL": "https://ops-admin.example.com",
+      "EVER_OPS_HOOKS_URL": "https://ops-hooks.example.com",
+      "EVER_OPS_API_URL": "http://ever-ops-server:8080",
+      "EVER_OPS_OIDC_ISSUERS": "ever_id|https://auth-prod.example.com|ops-web-prod",
+      "EVER_OPS_OIDC_ADMIN_ISSUERS": "ever_id|https://auth-prod.example.com|ops-admin-prod"
+    }
+  },
+  "secrets": {
+    "store": "openbao",
+    "path": {
+      "dev": "github/example/ops/env/develop/secrets",
+      "stage": "github/example/ops/env/stage/secrets",
+      "prod": "github/example/ops/env/main/secrets"
+    },
+    "keys": [
+      "EVER_OPS_DATABASE_URL",
+      "EVER_OPS_WORKER_DATABASE_URL",
+      "EVER_OPS_MIGRATE_DATABASE_URL",
+      "EVER_OPS_TOTP_KEY",
+      "EVER_OPS_CONNECTORS_KEK",
+      "EVER_OPS_RESEND_API_KEY",
+      "EVER_OPS_OIDC_EVER_ID_CLIENT_SECRET",
+      "EVER_OPS_OIDC_ADMIN_EVER_ID_CLIENT_SECRET"
+    ]
+  },
+  "database": {
+    "engine": "postgres",
+    "mode": "shared-cluster",
+    "cluster": "pg",
+    "name": {
+      "dev": "ever_ops_dev",
+      "stage": "ever_ops_stage",
+      "prod": "ever_ops_prod"
+    },
+    "pooler": "session",
+    "url_key": "EVER_OPS_DATABASE_URL"
+  },
+  "catalog": {
+    "title": "Ever Ops",
+    "tagline": "Mission control for operated AI agents, teams and humans: activate, connect, approve, meter.",
+    "icon": "bot",
+    "category": "operations",
+    "status": "soon"
+  }
+}

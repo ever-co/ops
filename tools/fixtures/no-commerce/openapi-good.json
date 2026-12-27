@@ -1,0 +1,108 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/me": {
+      "get": {}
+    },
+    "/v1/provider/payout-statements": {
+      "get": {}
+    },
+    "/v1/provider/usage-invoices": {
+      "get": {}
+    },
+    "/v1/webhooks/stripe/connect": {
+      "post": {}
+    },
+    "/v1/provider/{provider}/catalog/agents/{slug}/price-mirror": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mirror"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/public/catalogue": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Mirror"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/provider/{provider}/payout-statements/{id}": {
+      "get": {
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "channel_fees_minor": {
+                      "type": "integer"
+                    },
+                    "trial_fees_minor": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Mirror": {
+        "type": "object",
+        "properties": {
+          "price": {
+            "$ref": "#/components/schemas/MirroredPrice"
+          }
+        }
+      },
+      "MirroredPrice": {
+        "description": "nested price vocabulary (block_discounts[].discount_bps) is fine under a mirror",
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "integer"
+          },
+          "block_discounts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "discount_bps": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "source": {
+            "const": "ever_now"
+          },
+          "read_at": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

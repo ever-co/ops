@@ -1,0 +1,57 @@
+{
+  "amount_minor": 6000,
+  "billing_mode": null,
+  "block_hours": null,
+  "buyer": "01M67GCNYG91CFC68S7X0JFTWB",
+  "buyer_handle": null,
+  "ever_ops_link": {
+    "instance_url": "https://ops.example.test",
+    "kind": "team",
+    "provider_ref": "provider-ref-1",
+    "ref": "team-ref-1"
+  },
+  "currency": "USD",
+  "engagement_ref": null,
+  "escrow": true,
+  "expires_at": null,
+  "first_purchase": true,
+  "kind": "team",
+  "managed_by": "ever-ops",
+  "members": [
+    {
+      "handle": null,
+      "kind": "human",
+      "operated": null,
+      "role": "Lead"
+    }
+  ],
+  "pool_id": null,
+  "pool_minutes": null,
+  "price": {
+    "amount_minor": 6000,
+    "buyer_fee_minor": 300,
+    "currency": "USD",
+    "discount_bps": null,
+    "list_price_minor": null,
+    "net_minor": null,
+    "seller_fee_minor": null,
+    "total_charge_minor": 6300
+  },
+  "provider_ref": "provider-ref-1",
+  "risk": null,
+  "sale": "bid:k44484300x7:capture",
+  "sale_type": "buy_now",
+  "scheduled_start": "2026-10-30T22:55:20.0444761Z",
+  "schema_version": 2,
+  "seller": "cteam914245000x1",
+  "seller_handle": "cteam914245000x1",
+  "settlement": "block",
+  "slot": {
+    "end": "2026-10-30T23:55:20.0444761Z",
+    "start": "2026-10-30T22:55:20.0444761Z"
+  },
+  "starts_kind": "queue",
+  "team_id": "cteam914245000x1",
+  "trial_application_id": null,
+  "workspace_id": "01M67GCNTV5BVRXJH00Z5VXJEJ"
+}

@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ever-now:events:slot.contact_exchange_ready:v2",
+  "title": "slot.contact_exchange_ready v2",
+  "description": "The capture succeeded and the sale's contact exchange is open. Version 2 adds slot_id and the buyer's public handle; read the contact itself back from the workspace API.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slot_id",
+    "buyer_handle",
+    "slot",
+    "seller",
+    "buyer",
+    "amount_minor",
+    "charged_minor",
+    "currency",
+    "escrow",
+    "slot_window"
+  ],
+  "properties": {
+    "slot": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The slot id (kept under its version 1 name)."
+    },
+    "seller": {
+      "$ref": "#/$defs/handle"
+    },
+    "buyer": {
+      "$ref": "#/$defs/account"
+    },
+    "amount_minor": {
+      "$ref": "#/$defs/minor"
+    },
+    "charged_minor": {
+      "type": ["integer", "null"],
+      "minimum": 0
+    },
+    "currency": {
+      "$ref": "#/$defs/currency"
+    },
+    "escrow": {
+      "type": "boolean"
+    },
+    "slot_window": {
+      "$ref": "#/$defs/window"
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "The version of the shape this body was written at — at least 2, so a body written at a later version (a strict superset) still validates against this one. Always present from version 2 on."
+    },
+    "slot_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sold slot's id (p_auction.slot.id). Private: it joins to the buyer."
+    },
+    "buyer_handle": {
+      "type": ["string", "null"],
+      "description": "The buyer's public handle when they hold one: the moment the seller learns who bought."
+    }
+  },
+  "$defs": {
+    "datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window": {
+      "type": "object",
+      "description": "A purchased block: when it starts and when it ends.",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/datetime"
+        },
+        "end": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code of every amount beside it."
+    },
+    "minor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "An amount in the currency's minor units (cents)."
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An account id (a ULID). Private: never on the public stream."
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A seller's public handle."
+    }
+  }
+}

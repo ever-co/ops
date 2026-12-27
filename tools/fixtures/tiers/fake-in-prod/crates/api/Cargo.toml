@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-api"
+version = "0.0.0"
+
+[dependencies]
+ever-one-platform-fake.workspace = true

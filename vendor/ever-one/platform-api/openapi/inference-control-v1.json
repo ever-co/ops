@@ -1,0 +1,2145 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ever One Inference control API",
+    "description": "Policies, instance registration, usage, statements and kill switches of the inference gateway (inference-gateway spec §3.2; spec 014). mTLS with a caller certificate; caller-scoped tenants; application/problem+json errors.",
+    "contact": {
+      "name": "Ever"
+    },
+    "license": {
+      "name": "Apache-2.0"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/control/v1/activity": {
+      "post": {
+        "tags": [
+          "instances"
+        ],
+        "operationId": "activity",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivityBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/events": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "inference_events",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/health": {
+      "get": {
+        "tags": [
+          "health"
+        ],
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceHealth"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/instances/{instance_id}": {
+      "put": {
+        "tags": [
+          "instances"
+        ],
+        "operationId": "register_instance",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InstanceRegistration"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The gateway mints the token into the secrets backend; it is never returned",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegistrationResult"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem (422 class_unusable)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "instances"
+        ],
+        "operationId": "deregister_instance",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Tokens revoked, usage kept"
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/instances/{instance_id}/budget-override": {
+      "post": {
+        "tags": [
+          "instances"
+        ],
+        "operationId": "budget_override",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetOverride"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Applied and audited",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetOverride"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/instances/{instance_id}/capture": {
+      "post": {
+        "tags": [
+          "instances"
+        ],
+        "operationId": "capture",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/kill": {
+      "post": {
+        "tags": [
+          "kill-switches"
+        ],
+        "operationId": "kill",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KillRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Effect within 5 s",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KillCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/kill/{kill_id}": {
+      "delete": {
+        "tags": [
+          "kill-switches"
+        ],
+        "operationId": "lift_kill",
+        "parameters": [
+          {
+            "name": "kill_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Lifted (audited)"
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/tenants/{tenant_id}/clients/{client_id}/policy": {
+      "get": {
+        "tags": [
+          "policy"
+        ],
+        "operationId": "get_inference_client_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceClientPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "policy"
+        ],
+        "operationId": "put_inference_client_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferenceClientPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceClientPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/tenants/{tenant_id}/groups/{group_id}/policy": {
+      "get": {
+        "tags": [
+          "policy"
+        ],
+        "operationId": "get_inference_group_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceGroupPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "policy"
+        ],
+        "operationId": "put_inference_group_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferenceGroupPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceGroupPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/tenants/{tenant_id}/policy": {
+      "get": {
+        "tags": [
+          "policy"
+        ],
+        "operationId": "get_inference_tenant_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceTenantPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "policy"
+        ],
+        "operationId": "put_inference_tenant_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InferenceTenantPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The tenant layer; the first PUT creates the tenant for this caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InferenceTenantPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/tenants/{tenant_id}/statements": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "operationId": "usage_statement",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Evidence behind the CostStatement's inference_usd, never booked (I7)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/usage": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "operationId": "usage",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "description": "Mandatory unless instance_id is given",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "instance_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runtime",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UsageRow"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/control/v1/usage/hourly": {
+      "get": {
+        "tags": [
+          "usage"
+        ],
+        "operationId": "usage_hourly",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "For live views — never to book (I7)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageHourlyPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ActivityBatch": {
+        "type": "object",
+        "description": "`POST /control/v1/activity`.",
+        "required": [
+          "events"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityEvent"
+            },
+            "description": "The transitions."
+          }
+        }
+      },
+      "ActivityEvent": {
+        "type": "object",
+        "description": "One activity transition (forwarded from the caller's meter fold).",
+        "required": [
+          "instance_id",
+          "state",
+          "at",
+          "hour_bucket"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "hour_bucket": {
+            "type": "string",
+            "description": "The caller's working-hour bucket."
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The instance."
+          },
+          "state": {
+            "type": "string",
+            "description": "`working`, `waiting` or `paused`."
+          }
+        }
+      },
+      "Budget": {
+        "type": "object",
+        "description": "An instance's budget (`[models.budget]`).",
+        "required": [
+          "usd_per_working_hour",
+          "warn_ratio",
+          "on_exhausted"
+        ],
+        "properties": {
+          "on_exhausted": {
+            "type": "string",
+            "description": "`pause_task` (default for automated instances), `downgrade_class` or `continue`."
+          },
+          "usd_per_working_hour": {
+            "type": "string",
+            "description": "USD per working hour."
+          },
+          "warn_ratio": {
+            "type": "string",
+            "description": "When `budget.soft` fires (default 0.8)."
+          }
+        }
+      },
+      "BudgetOverride": {
+        "type": "object",
+        "description": "`POST /control/v1/instances/{instance_id}/budget-override`.",
+        "required": [
+          "hour_bucket",
+          "limit_usd",
+          "approver_subject",
+          "approver_role",
+          "reason"
+        ],
+        "properties": {
+          "approver_role": {
+            "type": "string",
+            "description": "`operator`, `buyer` or `provider_admin`."
+          },
+          "approver_subject": {
+            "type": "string",
+            "description": "Who approved."
+          },
+          "hour_bucket": {
+            "type": "string",
+            "description": "The hour."
+          },
+          "limit_usd": {
+            "type": "string",
+            "description": "The new cap, USD."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          }
+        }
+      },
+      "CaptureCreated": {
+        "type": "object",
+        "description": "`200` for a capture.",
+        "required": [
+          "capture_id"
+        ],
+        "properties": {
+          "capture_id": {
+            "type": "string",
+            "description": "The capture."
+          }
+        }
+      },
+      "CaptureRequest": {
+        "type": "object",
+        "description": "`POST /control/v1/instances/{instance_id}/capture`.",
+        "required": [
+          "hours",
+          "approver_subject",
+          "reason"
+        ],
+        "properties": {
+          "approver_subject": {
+            "type": "string",
+            "description": "Who approved."
+          },
+          "hours": {
+            "type": "integer",
+            "format": "int32",
+            "description": "At most 24.",
+            "minimum": 0
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          }
+        }
+      },
+      "ClassModels": {
+        "type": "object",
+        "description": "One task class's models (from the release's `[models]`).",
+        "required": [
+          "primary"
+        ],
+        "properties": {
+          "fallbacks": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Fallbacks, at most 2 hops."
+          },
+          "primary": {
+            "type": "string",
+            "description": "The model."
+          }
+        }
+      },
+      "Code": {
+        "type": "string",
+        "description": "Every `code` the platform APIs answer with, and its status and retryability (PS §3.4, plus\n`not_implemented`, spec 014 decision 9, and the Inference API's `class_unusable`, IG §4.1).",
+        "enum": [
+          "unauthorized",
+          "forbidden",
+          "not_found",
+          "conflict",
+          "idempotency_mismatch",
+          "invalid_request",
+          "image_not_found",
+          "policy_denied",
+          "class_unusable",
+          "protected",
+          "quota_exceeded",
+          "rate_limited",
+          "internal",
+          "unsupported",
+          "not_implemented",
+          "target_unauthorized",
+          "capacity_unavailable",
+          "provider_unavailable",
+          "timeout"
+        ]
+      },
+      "Event": {
+        "type": "object",
+        "description": "One event (PS §2A.4); delivered at least once, ordered per machine; dedupe on `id`.",
+        "required": [
+          "id",
+          "type",
+          "at",
+          "tenant_id"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "batch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The batch."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The client."
+          },
+          "data": {
+            "description": "Type-specific data."
+          },
+          "id": {
+            "type": "string",
+            "description": "The event id."
+          },
+          "instance_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The instance."
+          },
+          "labels": {
+            "type": "object",
+            "description": "The machine's labels.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "machine_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The machine."
+          },
+          "pjob_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The job."
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The target."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "type": {
+            "type": "string",
+            "description": "`machine.running`, `export.verified`, `quota.warning`, …"
+          }
+        }
+      },
+      "EventPage": {
+        "type": "object",
+        "description": "`GET /v1/events`.",
+        "required": [
+          "events",
+          "cursor"
+        ],
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Pass back as `after`."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "description": "The events after the cursor."
+          }
+        }
+      },
+      "InferenceClientPolicy": {
+        "type": "object",
+        "description": "The client layer (IG §4.1 layer 3).",
+        "properties": {
+          "allowed_model_providers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed model providers."
+          },
+          "allowed_regions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed processing regions (`eu-strict`)."
+          },
+          "exclusions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Named exclusions."
+          },
+          "monthly_cap_usd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Client monthly cap, USD."
+          },
+          "no_training": {
+            "type": "boolean",
+            "description": "\"No training\" (all commercial APIs); default true."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Compare-and-set precondition.",
+            "minimum": 0
+          }
+        }
+      },
+      "InferenceClientPolicyView": {
+        "type": "object",
+        "description": "`GET/PUT /control/v1/tenants/{tenant_id}/clients/{client_id}/policy`.",
+        "required": [
+          "tenant_id",
+          "client_id",
+          "policy",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "The client."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/InferenceClientPolicy",
+            "description": "The policy."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bumped on every write.",
+            "minimum": 0
+          }
+        }
+      },
+      "InferenceGroupPolicy": {
+        "type": "object",
+        "description": "The optional group layer (Ever Ops: an engagement; a team purchase is one engagement).",
+        "properties": {
+          "monthly_cap_usd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The group's shared monthly cap, USD."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Compare-and-set precondition.",
+            "minimum": 0
+          }
+        }
+      },
+      "InferenceGroupPolicyView": {
+        "type": "object",
+        "description": "`GET/PUT /control/v1/tenants/{tenant_id}/groups/{group_id}/policy`.",
+        "required": [
+          "tenant_id",
+          "group_id",
+          "policy",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "description": "The group."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/InferenceGroupPolicy",
+            "description": "The policy."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bumped on every write.",
+            "minimum": 0
+          }
+        }
+      },
+      "InferenceHealth": {
+        "type": "object",
+        "description": "`GET /control/v1/health`.",
+        "required": [
+          "status",
+          "model_providers"
+        ],
+        "properties": {
+          "model_providers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ModelProviderHealth"
+            },
+            "description": "Per model provider (empty until routing exists)."
+          },
+          "status": {
+            "type": "string",
+            "description": "`ok`."
+          }
+        }
+      },
+      "InferenceTenantPolicy": {
+        "type": "object",
+        "description": "The tenant layer (IG §4.1 layer 2). `null` = no restriction from this layer.",
+        "properties": {
+          "allowed_model_providers": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed model providers (`anthropic`, `openai`, `openrouter`, `google`, `local`)."
+          },
+          "allowed_models": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed models (`anthropic/claude-sonnet-5-5`)."
+          },
+          "daily_cap_usd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Daily spend cap for all the tenant's instances, USD."
+          },
+          "data_exclusions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Data-handling exclusions."
+          },
+          "max_concurrent_requests": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Max concurrent requests over the tenant's instances (default 200 at the gateway).",
+            "minimum": 0
+          },
+          "max_list_price_usd_per_mtok": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Highest list price per million tokens, USD."
+          },
+          "monthly_cap_usd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Monthly spend cap, USD."
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Compare-and-set precondition.",
+            "minimum": 0
+          }
+        }
+      },
+      "InferenceTenantPolicyView": {
+        "type": "object",
+        "description": "`GET/PUT /control/v1/tenants/{tenant_id}/policy`.",
+        "required": [
+          "tenant_id",
+          "policy",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "policy": {
+            "$ref": "#/components/schemas/InferenceTenantPolicy",
+            "description": "The policy."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant (scoped to the caller)."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bumped on every write.",
+            "minimum": 0
+          }
+        }
+      },
+      "InstanceRegistration": {
+        "type": "object",
+        "description": "`PUT /control/v1/instances/{instance_id}`: register or update an instance before its machine\nis created (IG §3.2; PS §7.3 P3).",
+        "required": [
+          "tenant_id",
+          "client_id",
+          "managed",
+          "runtime",
+          "models",
+          "budget",
+          "cost_centre"
+        ],
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/Budget",
+            "description": "The budget."
+          },
+          "client_id": {
+            "type": "string",
+            "description": "The client."
+          },
+          "cost_centre": {
+            "type": "string",
+            "description": "`production`, `trial`, `eval` or `e2e`."
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The group (Ever Ops: the engagement)."
+          },
+          "labels": {
+            "type": "object",
+            "description": "Opaque labels, at most 16.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Q-T1 flag; changes no policy."
+          },
+          "models": {
+            "type": "object",
+            "description": "Task class → models.",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ClassModels"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "monthly_cap_usd": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Instance monthly cap, USD."
+          },
+          "runtime": {
+            "type": "string",
+            "description": "`claude-code`, `codex`, `openclaw`, `openhands` or `ever-zero`."
+          },
+          "runtime_providers_callable": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The model providers the runtime can call (IA §6.9)."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          }
+        }
+      },
+      "KillCreated": {
+        "type": "object",
+        "description": "`200` for a kill switch.",
+        "required": [
+          "kill_id"
+        ],
+        "properties": {
+          "kill_id": {
+            "type": "string",
+            "description": "Lift it with `DELETE /control/v1/kill/{kill_id}`."
+          }
+        }
+      },
+      "KillRequest": {
+        "type": "object",
+        "description": "`POST /control/v1/kill`.",
+        "required": [
+          "scope",
+          "id",
+          "reason",
+          "issued_by"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The scope's id (`key=value` for `label`)."
+          },
+          "issued_by": {
+            "type": "string",
+            "description": "Who."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          },
+          "scope": {
+            "type": "string",
+            "description": "`instance`, `group`, `client`, `tenant`, `label`, `model_provider` (`global` is staff-only)."
+          },
+          "tenant_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tenant (for every scope but `model_provider`)."
+          }
+        }
+      },
+      "ModelProviderHealth": {
+        "type": "object",
+        "description": "One model provider's health.",
+        "required": [
+          "name",
+          "ok"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "The provider."
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "Healthy."
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "An error answer.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "retryable"
+        ],
+        "properties": {
+          "backend": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`not_implemented`, `unsupported`: the backend."
+          },
+          "code": {
+            "$ref": "#/components/schemas/Code",
+            "description": "The machine-readable code."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened, for a human. Never a secret or another tenant's data."
+          },
+          "pjob_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`conflict`: the running job."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`policy_denied`, `protected`, `conflict`: why."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether the same request may be retried."
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`quota_exceeded`: `tenant`, `target` or `global`."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The HTTP status.",
+            "minimum": 0
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`not_implemented`, `quota_exceeded {scope: target}`: the target."
+          },
+          "title": {
+            "type": "string",
+            "description": "A short summary of the code."
+          },
+          "type": {
+            "type": "string",
+            "description": "`urn:ever-one:platform:<code>`."
+          }
+        }
+      },
+      "RegistrationResult": {
+        "type": "object",
+        "description": "`200` for a registration: where the gateway wrote the token (never the token).",
+        "required": [
+          "token_kv_path",
+          "policy_version"
+        ],
+        "properties": {
+          "policy_version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The policy version it resolved.",
+            "minimum": 0
+          },
+          "token_kv_path": {
+            "type": "string",
+            "description": "`kv-instances/<instance_id>/llm`."
+          }
+        }
+      },
+      "StatementLine": {
+        "type": "object",
+        "description": "One line of a usage statement (IG §4.4).",
+        "required": [
+          "client_id",
+          "instance_id",
+          "managed",
+          "runtime",
+          "model_provider",
+          "model",
+          "cost_centre",
+          "requests",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "The client."
+          },
+          "cost_centre": {
+            "type": "string",
+            "description": "The cost centre."
+          },
+          "cost_usd": {
+            "type": "string",
+            "description": "Cost, USD (6 dp)."
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The group."
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens.",
+            "minimum": 0
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The instance."
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Q-T1 flag."
+          },
+          "model": {
+            "type": "string",
+            "description": "The model."
+          },
+          "model_provider": {
+            "type": "string",
+            "description": "The model provider."
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Output tokens.",
+            "minimum": 0
+          },
+          "requests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Requests.",
+            "minimum": 0
+          },
+          "runtime": {
+            "type": "string",
+            "description": "The runtime."
+          }
+        }
+      },
+      "UsageHourlyPage": {
+        "type": "object",
+        "description": "`GET /control/v1/usage/hourly`.",
+        "required": [
+          "rows",
+          "cursor"
+        ],
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Pass back as `after`."
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UsageHourlyRow"
+            },
+            "description": "The rows after the cursor."
+          }
+        }
+      },
+      "UsageHourlyRow": {
+        "type": "object",
+        "description": "One hourly row (`llm_usage_hourly`).",
+        "required": [
+          "hour_utc",
+          "instance_id",
+          "tenant_id",
+          "client_id",
+          "runtime",
+          "model",
+          "task_class",
+          "requests",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd"
+        ],
+        "properties": {
+          "client_id": {
+            "type": "string",
+            "description": "The client."
+          },
+          "cost_usd": {
+            "type": "string",
+            "description": "Cost, USD."
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The group."
+          },
+          "hour_utc": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The hour."
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens.",
+            "minimum": 0
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The instance."
+          },
+          "model": {
+            "type": "string",
+            "description": "The model."
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Output tokens.",
+            "minimum": 0
+          },
+          "requests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Requests.",
+            "minimum": 0
+          },
+          "runtime": {
+            "type": "string",
+            "description": "The runtime."
+          },
+          "task_class": {
+            "type": "string",
+            "description": "The task class."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          }
+        }
+      },
+      "UsageRow": {
+        "type": "object",
+        "description": "One row of `GET /control/v1/usage`.",
+        "required": [
+          "group",
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens",
+          "cost_usd",
+          "requests",
+          "fallbacks"
+        ],
+        "properties": {
+          "cache_read_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cache reads.",
+            "minimum": 0
+          },
+          "cache_write_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Cache writes.",
+            "minimum": 0
+          },
+          "cost_usd": {
+            "type": "string",
+            "description": "Cost at Ever One's price, USD."
+          },
+          "fallbacks": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Fallback hops.",
+            "minimum": 0
+          },
+          "group": {
+            "type": "object",
+            "description": "The `group_by` keys of this row.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "input_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Input tokens.",
+            "minimum": 0
+          },
+          "output_tokens": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Output tokens.",
+            "minimum": 0
+          },
+          "requests": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Requests.",
+            "minimum": 0
+          }
+        }
+      },
+      "UsageStatement": {
+        "type": "object",
+        "description": "`GET /control/v1/tenants/{tenant_id}/statements` — **evidence** behind the `CostStatement`'s\n`inference_usd`, never booked (I7).",
+        "required": [
+          "statement_id",
+          "caller",
+          "tenant_id",
+          "period",
+          "revision",
+          "status",
+          "currency",
+          "lines",
+          "total_usd",
+          "basis",
+          "signature"
+        ],
+        "properties": {
+          "basis": {
+            "type": "string",
+            "description": "`computed` or `reconciled`."
+          },
+          "caller": {
+            "type": "string",
+            "description": "The caller."
+          },
+          "currency": {
+            "type": "string",
+            "description": "`USD`."
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StatementLine"
+            },
+            "description": "The lines."
+          },
+          "period": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Revision.",
+            "minimum": 0
+          },
+          "signature": {
+            "type": "string",
+            "description": "Ed25519 over the canonical JSON."
+          },
+          "statement_id": {
+            "type": "string",
+            "description": "The statement."
+          },
+          "status": {
+            "type": "string",
+            "description": "`open` or `closed`."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "total_usd": {
+            "type": "string",
+            "description": "Totals."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "callerCertificate": {
+        "type": "mutualTLS",
+        "description": "A client certificate from Ever One's caller CA with the URI SAN spiffe://one.ever.co/caller/<caller>/<env> (PS §2A.1)."
+      }
+    }
+  },
+  "security": [
+    {
+      "callerCertificate": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "policy",
+      "description": "Tenant, client and group layers (IG §4.1)"
+    },
+    {
+      "name": "instances"
+    },
+    {
+      "name": "usage"
+    },
+    {
+      "name": "kill-switches"
+    },
+    {
+      "name": "health"
+    }
+  ]
+}

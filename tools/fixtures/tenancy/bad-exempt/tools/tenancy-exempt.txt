@@ -1,0 +1,2 @@
+# Known-bad fixture: an exemption without a reason.
+webhook_inbox

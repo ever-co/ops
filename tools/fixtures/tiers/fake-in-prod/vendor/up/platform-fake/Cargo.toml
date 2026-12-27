@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-one-platform-fake"
+version = "0.0.0"

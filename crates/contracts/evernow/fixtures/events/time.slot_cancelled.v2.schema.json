@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ever-now:events:time.slot_cancelled:v2",
+  "title": "time.slot_cancelled v2",
+  "description": "A purchased block will not happen: the buyer cancelled it before it started (the whole charge refunded), or the rail declined, failed or parked its payment's capture (no money moved). Version 2 adds slot_id (equal to slot) and why.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "slot_id",
+    "slot",
+    "seller",
+    "buyer",
+    "charged_minor",
+    "currency",
+    "outcome",
+    "movement_key"
+  ],
+  "properties": {
+    "slot": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The slot id (kept under its version 1 name)."
+    },
+    "seller": {
+      "$ref": "#/$defs/handle"
+    },
+    "buyer": {
+      "$ref": "#/$defs/account"
+    },
+    "charged_minor": {
+      "$ref": "#/$defs/minor"
+    },
+    "currency": {
+      "$ref": "#/$defs/currency"
+    },
+    "outcome": {
+      "const": "cancelled"
+    },
+    "movement_key": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The movement whose position says where the money is: the refund (why buyer_cancelled), or the capture that failed (why capture_declined)."
+    },
+    "why": {
+      "enum": ["buyer_cancelled", "capture_declined"],
+      "description": "buyer_cancelled: the buyer called the block off before its start, and the whole charge is refunded. capture_declined: the payment's capture was declined or failed for good, so the block was never paid for and no money moved (a capture whose outcome is unknown is not cancelled until it is known). Absent from a body written before it existed, which is a buyer's cancellation. outcome stays cancelled for both, so a consumer of version 1 reads either unchanged."
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "The version of the shape this body was written at — at least 2, so a body written at a later version (a strict superset) still validates against this one. Always present from version 2 on."
+    },
+    "slot_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sold slot's id (p_auction.slot.id). Private: it joins to the buyer."
+    }
+  },
+  "$defs": {
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code of every amount beside it."
+    },
+    "minor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "An amount in the currency's minor units (cents)."
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An account id (a ULID). Private: never on the public stream."
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A seller's public handle."
+    }
+  }
+}

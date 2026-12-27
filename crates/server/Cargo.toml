@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-server"
+description = "Ever Ops T6 binary `ever-ops-server --roles api,worker,gateway,instance,hooks` (the one server binary)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "ever-ops-server"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+axum.workspace = true
+clap.workspace = true
+ever-ops-api.workspace = true
+ever-ops-auth.workspace = true
+ever-ops-core.workspace = true
+ever-ops-db.workspace = true
+ever-ops-gateway.workspace = true
+ever-ops-notifier-api.workspace = true
+ever-ops-plugin-host.workspace = true
+ever-ops-plugin-mail-resend.workspace = true
+ever-ops-plugin-notify.workspace = true
+ever-ops-plugin-platform-ever-one.workspace = true
+ever-ops-plugin-platform-fake.workspace = true
+ever-ops-plugin-webhooks.workspace = true
+ever-ops-platform-api.workspace = true
+ever-ops-domain-catalog.workspace = true
+ever-ops-domain-instances.workspace = true
+ever-ops-worker.workspace = true
+sentry.workspace = true
+serde_json.workspace = true
+url.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

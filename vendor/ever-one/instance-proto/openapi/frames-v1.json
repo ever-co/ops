@@ -1,0 +1,1792 @@
+{
+  "envelope": {
+    "id": "down: the stream entry id; up: a ULID",
+    "payload": "the type's payload schema",
+    "seq": "durable up frames: the outbox sequence",
+    "ts": "RFC 3339",
+    "type": "the frame type below",
+    "v": "envelope version (1)"
+  },
+  "frames": [
+    {
+      "direction": "up",
+      "durable": false,
+      "payload": "Hello",
+      "type": "hello"
+    },
+    {
+      "direction": "down",
+      "durable": false,
+      "payload": "Welcome",
+      "type": "welcome"
+    },
+    {
+      "direction": "up",
+      "durable": false,
+      "payload": "Ack",
+      "type": "ack"
+    },
+    {
+      "direction": "down",
+      "durable": false,
+      "payload": "Uack",
+      "type": "uack"
+    },
+    {
+      "direction": "both",
+      "durable": false,
+      "payload": "Ping",
+      "type": "ping"
+    },
+    {
+      "direction": "both",
+      "durable": false,
+      "payload": "Pong",
+      "type": "pong"
+    },
+    {
+      "direction": "down",
+      "durable": true,
+      "payload": "TaskAssign",
+      "type": "task.assign"
+    },
+    {
+      "direction": "down",
+      "durable": true,
+      "payload": "TaskMessage",
+      "type": "task.message"
+    },
+    {
+      "direction": "down",
+      "durable": true,
+      "payload": "TaskCancel",
+      "type": "task.cancel"
+    },
+    {
+      "direction": "down",
+      "durable": true,
+      "payload": "ActionResult",
+      "type": "action.result"
+    },
+    {
+      "direction": "down",
+      "durable": true,
+      "payload": "InstanceCommand",
+      "type": "instance.command"
+    },
+    {
+      "direction": "down",
+      "durable": true,
+      "payload": "ConfigUpdate",
+      "type": "config.update"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "TaskState",
+      "type": "task.state"
+    },
+    {
+      "direction": "up",
+      "durable": false,
+      "payload": "TaskProgress",
+      "type": "task.progress"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "ActionRequest",
+      "type": "action.request"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "Question",
+      "type": "question"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "DiaryRecord",
+      "type": "diary.upsert"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "UsageBatch",
+      "type": "usage.batch"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "Alert",
+      "type": "alert"
+    },
+    {
+      "direction": "up",
+      "durable": false,
+      "payload": "Health",
+      "type": "health"
+    },
+    {
+      "direction": "up",
+      "durable": true,
+      "payload": "SessionEvent",
+      "type": "session.event"
+    }
+  ],
+  "max_frame_bytes": 1048576,
+  "schemas": {
+    "Ack": {
+      "description": "`ack`.",
+      "properties": {
+        "ids": {
+          "description": "Down frame ids handled.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "type": "object"
+    },
+    "ActionRequest": {
+      "description": "`action.request` (kinds: the agent-repo spec §3.5 vocabulary only, I2).",
+      "properties": {
+        "action_id": {
+          "description": "The action.",
+          "type": "string"
+        },
+        "approver": {
+          "description": "`operator` or `buyer` (when `mode = approve`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "auto_decision": {
+          "description": "`trusted_action_kind`, `no_gate` or `deploy_consent` (when a gated kind executes).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "consent_ref": {
+          "description": "The deploy consent.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "gate_mode": {
+          "description": "The engagement's gate mode.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "`pr.ready`, `deploy.production`, `pr.merge`, …",
+          "type": "string"
+        },
+        "managed": {
+          "description": "Q-T1 flag.",
+          "type": "boolean"
+        },
+        "mode": {
+          "description": "`execute` or `approve`.",
+          "type": "string"
+        },
+        "payload": {
+          "description": "Its payload."
+        },
+        "policy_class": {
+          "description": "The policy class.",
+          "type": "string"
+        },
+        "reason": {
+          "description": "Why.",
+          "type": "string"
+        },
+        "target": {
+          "description": "What it acts on."
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "waiver_ref": {
+          "description": "The waiver.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "action_id",
+        "task_id",
+        "kind",
+        "mode",
+        "managed",
+        "gate_mode",
+        "reason",
+        "policy_class"
+      ],
+      "type": "object"
+    },
+    "ActionResult": {
+      "description": "`action.result`.",
+      "properties": {
+        "action_id": {
+          "description": "The action.",
+          "type": "string"
+        },
+        "note": {
+          "description": "A note (feedback on `rejected` / `edited`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "result": {
+          "description": "What the executor returned."
+        },
+        "status": {
+          "description": "`executed`, `approved`, `rejected`, `edited` or `failed`.",
+          "type": "string"
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action_id",
+        "task_id",
+        "status"
+      ],
+      "type": "object"
+    },
+    "Actor": {
+      "description": "Who said something.",
+      "properties": {
+        "display": {
+          "description": "A display name.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The subject, when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "`client`, `operator`, `agent`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "display"
+      ],
+      "type": "object"
+    },
+    "Alert": {
+      "description": "`alert` (IA §10.5).",
+      "properties": {
+        "code": {
+          "description": "`budget.80`, `task.stuck`, `egress.denied`, …",
+          "type": "string"
+        },
+        "detail": {
+          "description": "Details."
+        },
+        "severity": {
+          "description": "`info`, `warning`, `high` or `critical`.",
+          "type": "string"
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "code",
+        "severity"
+      ],
+      "type": "object"
+    },
+    "Attachment": {
+      "description": "An attachment (through a URL; frames carry no files).",
+      "properties": {
+        "name": {
+          "description": "The file name.",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "Its checksum.",
+          "type": "string"
+        },
+        "url": {
+          "description": "Where it is.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "url",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "ConfigUpdate": {
+      "description": "`config.update` (signed; gate changes apply at the next task boundary; a change of\n`egress_allow` is mirrored by the controller to Ever One's `PUT /v1/machines/{id}/egress`).",
+      "properties": {
+        "allowed_models": {
+          "description": "Allowed models override.",
+          "items": {
+            "type": "string"
+          },
+          "type": [
+            "array",
+            "null"
+          ]
+        },
+        "budget_overrides": {
+          "description": "Budget overrides."
+        },
+        "config_version": {
+          "description": "Monotonic.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "egress_allow": {
+          "description": "The signed egress sets."
+        },
+        "gate": {
+          "$ref": "#/components/schemas/GateSettings",
+          "description": "The `[gate]` table."
+        },
+        "gate_mode": {
+          "description": "`buyer_approves`, `provider_decides` or `no_gate`.",
+          "type": "string"
+        },
+        "managed": {
+          "description": "Q-T1 flag.",
+          "type": "boolean"
+        },
+        "retention_days": {
+          "description": "Q8, 7–180.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "signature": {
+          "description": "The controller's signature over the canonical JSON of the other fields.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "toolchains": {
+          "description": "Toolchains."
+        }
+      },
+      "required": [
+        "config_version",
+        "managed",
+        "gate_mode",
+        "gate",
+        "retention_days"
+      ],
+      "type": "object"
+    },
+    "DeployConsent": {
+      "description": "A standing per-environment deploy consent (automated agents under `no_gate`, H1).",
+      "properties": {
+        "consent_ref": {
+          "description": "The consent artefact.",
+          "type": "string"
+        },
+        "env": {
+          "description": "The environment.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "env",
+        "consent_ref"
+      ],
+      "type": "object"
+    },
+    "DiaryActions": {
+      "description": "Action counts.",
+      "properties": {
+        "by_kind": {
+          "additionalProperties": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Per kind.",
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "executed": {
+          "description": "Executed.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queued": {
+          "description": "Queued for approval.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "refused": {
+          "description": "Refused.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "executed",
+        "queued",
+        "refused"
+      ],
+      "type": "object"
+    },
+    "DiaryCommit": {
+      "description": "A commit in a diary hour.",
+      "properties": {
+        "branch": {
+          "description": "The branch.",
+          "type": "string"
+        },
+        "deletions": {
+          "description": "Deletions.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "files_changed": {
+          "description": "Files changed.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "insertions": {
+          "description": "Insertions.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "repo": {
+          "description": "`owner/name`.",
+          "type": "string"
+        },
+        "sha": {
+          "description": "The short sha.",
+          "type": "string"
+        },
+        "subject": {
+          "description": "The subject (redacted).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo",
+        "branch",
+        "sha",
+        "subject",
+        "files_changed",
+        "insertions",
+        "deletions"
+      ],
+      "type": "object"
+    },
+    "DiaryMessages": {
+      "description": "Message counts (never bodies, IA §9.5).",
+      "properties": {
+        "by_channel": {
+          "additionalProperties": {
+            "$ref": "#/components/schemas/InOut"
+          },
+          "description": "Per channel.",
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "in": {
+          "description": "In.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "out": {
+          "description": "Out.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "in",
+        "out"
+      ],
+      "type": "object"
+    },
+    "DiaryPr": {
+      "description": "A pull request event in a diary hour.",
+      "properties": {
+        "action": {
+          "description": "`opened`, `updated`, `ready`.",
+          "type": "string"
+        },
+        "number": {
+          "description": "The number.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "repo": {
+          "description": "`owner/name`.",
+          "type": "string"
+        },
+        "state": {
+          "description": "`draft`, `open`, `merged`, `closed`.",
+          "type": "string"
+        },
+        "url": {
+          "description": "The link.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo",
+        "number",
+        "url",
+        "state",
+        "action"
+      ],
+      "type": "object"
+    },
+    "DiaryRecord": {
+      "description": "`diary.upsert`: one record per (instance, clock hour); the controller keeps the highest\n`revision` (IA §9.4).",
+      "properties": {
+        "actions": {
+          "$ref": "#/components/schemas/DiaryActions",
+          "description": "Actions."
+        },
+        "commits": {
+          "description": "Commits.",
+          "items": {
+            "$ref": "#/components/schemas/DiaryCommit"
+          },
+          "type": "array"
+        },
+        "diary_id": {
+          "description": "`dia_…`.",
+          "type": "string"
+        },
+        "files_touched": {
+          "$ref": "#/components/schemas/FilesTouched",
+          "description": "Files."
+        },
+        "final": {
+          "description": "The hour is over.",
+          "type": "boolean"
+        },
+        "hour_start": {
+          "description": "The hour.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "instance_id": {
+          "description": "The instance.",
+          "type": "string"
+        },
+        "messages": {
+          "$ref": "#/components/schemas/DiaryMessages",
+          "description": "Messages."
+        },
+        "operator_notes": {
+          "description": "Always `[]` from the runtime; filled server-side.",
+          "items": {},
+          "type": "array"
+        },
+        "prs": {
+          "description": "Pull requests.",
+          "items": {
+            "$ref": "#/components/schemas/DiaryPr"
+          },
+          "type": "array"
+        },
+        "release": {
+          "description": "The release.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Monotonic per record.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "screenshots": {
+          "description": "Screenshots.",
+          "items": {
+            "$ref": "#/components/schemas/Screenshot"
+          },
+          "type": "array"
+        },
+        "summary": {
+          "description": "The hour's summary.",
+          "type": "string"
+        },
+        "tasks": {
+          "description": "Tasks.",
+          "items": {
+            "$ref": "#/components/schemas/DiaryTask"
+          },
+          "type": "array"
+        },
+        "tokens_internal": {
+          "description": "Internal token usage.",
+          "items": {
+            "$ref": "#/components/schemas/TokenUsage"
+          },
+          "type": "array"
+        },
+        "waiting_seconds": {
+          "description": "Waiting seconds.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "working_seconds": {
+          "description": "Working seconds.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "diary_id",
+        "instance_id",
+        "hour_start",
+        "revision",
+        "final",
+        "release",
+        "working_seconds",
+        "waiting_seconds"
+      ],
+      "type": "object"
+    },
+    "DiaryTask": {
+      "description": "A task in a diary hour.",
+      "properties": {
+        "source": {
+          "$ref": "#/components/schemas/TaskSource",
+          "description": "Where it came from."
+        },
+        "state_at_end": {
+          "description": "Its state at the hour's end.",
+          "type": "string"
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "title": {
+          "description": "Its title (redacted).",
+          "type": "string"
+        },
+        "working_seconds": {
+          "description": "Working seconds in the hour.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id",
+        "title",
+        "source",
+        "state_at_end",
+        "working_seconds"
+      ],
+      "type": "object"
+    },
+    "FilesTouched": {
+      "description": "Files touched (counts by extension; never paths, IA §9.5).",
+      "properties": {
+        "by_ext": {
+          "additionalProperties": {
+            "format": "int32",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "description": "Per extension.",
+          "propertyNames": {
+            "type": "string"
+          },
+          "type": "object"
+        },
+        "count": {
+          "description": "How many.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "count"
+      ],
+      "type": "object"
+    },
+    "GateSettings": {
+      "description": "The `[gate]` table (IA §2.3, §7.4; names per reconciliation I2).",
+      "properties": {
+        "deploy_consents": {
+          "description": "Standing consents (automated + `no_gate` only).",
+          "items": {
+            "$ref": "#/components/schemas/DeployConsent"
+          },
+          "type": "array"
+        },
+        "deploy_envs": {
+          "description": "The environments the client enabled.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "production_deploy_approved": {
+          "description": "The client enabled production deploys.",
+          "type": "boolean"
+        },
+        "trusted_action_kinds": {
+          "description": "`provider_decides` only; never `deploy.production`, `deploy.preview` or `pr.merge`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "waiver_ref": {
+          "description": "The waiver acceptance (audit tag).",
+          "type": "string"
+        }
+      },
+      "type": "object"
+    },
+    "Health": {
+      "description": "`health`, every 30 s (IA §10.1).",
+      "properties": {
+        "agent_version": {
+          "description": "The runtime's version.",
+          "type": "string"
+        },
+        "budget_hour_used_pct": {
+          "description": "This working hour's budget used, %.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cert_expires_in_h": {
+          "description": "Hours until the certificate expires.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "clock_offset_ms": {
+          "description": "Clock offset.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "disk_free_pct": {
+          "description": "Disk free, %.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "egress_denied_5m": {
+          "description": "Denied egress in the last 5 minutes.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "image": {
+          "description": "The image.",
+          "type": "string"
+        },
+        "inodes_free_pct": {
+          "description": "Inodes free, %.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "lease_ok": {
+          "description": "The secrets edge lease works.",
+          "type": "boolean"
+        },
+        "load1": {
+          "description": "Load average.",
+          "format": "double",
+          "type": "number"
+        },
+        "mem_used_pct": {
+          "description": "Memory used, %.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "outbox_depth": {
+          "description": "Outbox depth.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rejected_count": {
+          "description": "Meter events rejected since the last frame (IA §9.3).",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "release": {
+          "description": "The release.",
+          "type": "string"
+        },
+        "runtime": {
+          "$ref": "#/components/schemas/HealthRuntime",
+          "description": "The adapter."
+        },
+        "state": {
+          "$ref": "#/components/schemas/InstanceState",
+          "description": "The activity state."
+        },
+        "tasks": {
+          "$ref": "#/components/schemas/HealthTasks",
+          "description": "Task counts."
+        }
+      },
+      "required": [
+        "state",
+        "tasks",
+        "release",
+        "agent_version",
+        "image",
+        "runtime",
+        "load1",
+        "mem_used_pct",
+        "disk_free_pct",
+        "inodes_free_pct",
+        "clock_offset_ms",
+        "outbox_depth",
+        "cert_expires_in_h",
+        "lease_ok",
+        "egress_denied_5m",
+        "budget_hour_used_pct"
+      ],
+      "type": "object"
+    },
+    "HealthRuntime": {
+      "description": "The runtime adapter in a health frame.",
+      "properties": {
+        "kind": {
+          "description": "The adapter.",
+          "type": "string"
+        },
+        "ok": {
+          "description": "Healthy.",
+          "type": "boolean"
+        },
+        "version": {
+          "description": "Its version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "version",
+        "ok"
+      ],
+      "type": "object"
+    },
+    "HealthTasks": {
+      "description": "Task counts in a health frame.",
+      "properties": {
+        "queued": {
+          "description": "Queued.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "review": {
+          "description": "In review.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "waiting_client": {
+          "description": "Waiting for the client.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "waiting_operator": {
+          "description": "Waiting for the operator.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "working": {
+          "description": "Working.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "working",
+        "waiting_client",
+        "waiting_operator",
+        "review",
+        "queued"
+      ],
+      "type": "object"
+    },
+    "Hello": {
+      "description": "`hello` (IA §7.1, §0A.4).",
+      "properties": {
+        "agent_version": {
+          "description": "The runtime's version.",
+          "type": "string"
+        },
+        "boot_id": {
+          "description": "The runtime process's boot id.",
+          "type": "string"
+        },
+        "instance_id": {
+          "description": "The instance.",
+          "type": "string"
+        },
+        "instance_proto_version": {
+          "description": "The `instance-proto` version it speaks.",
+          "type": "string"
+        },
+        "last_down_id": {
+          "description": "The last down frame handled.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outbox_head_seq": {
+          "description": "The newest outbox `seq`.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "release": {
+          "description": "The installed release.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "$ref": "#/components/schemas/InstanceState",
+          "description": "The activity state."
+        },
+        "t0": {
+          "description": "The runtime's send time.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "instance_id",
+        "boot_id",
+        "agent_version",
+        "instance_proto_version",
+        "state",
+        "outbox_head_seq",
+        "t0"
+      ],
+      "type": "object"
+    },
+    "InOut": {
+      "description": "In/out counts.",
+      "properties": {
+        "in": {
+          "description": "In.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "out": {
+          "description": "Out.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "in",
+        "out"
+      ],
+      "type": "object"
+    },
+    "InstanceCommand": {
+      "description": "`instance.command`.",
+      "properties": {
+        "args": {
+          "description": "The command's arguments."
+        },
+        "command": {
+          "description": "One of [`COMMANDS`].",
+          "type": "string"
+        },
+        "issued_by": {
+          "description": "Who issued it.",
+          "type": "string"
+        },
+        "nonce": {
+          "description": "One-shot nonce.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "command",
+        "issued_by",
+        "nonce"
+      ],
+      "type": "object"
+    },
+    "InstanceState": {
+      "description": "An instance's activity state (IA §8, metering spec §4).",
+      "enum": [
+        "ready",
+        "working",
+        "waiting",
+        "paused",
+        "suspended",
+        "failed"
+      ],
+      "type": "string"
+    },
+    "Ping": {
+      "description": "`ping`.",
+      "properties": {
+        "t0": {
+          "description": "The sender's clock.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t0"
+      ],
+      "type": "object"
+    },
+    "Pong": {
+      "description": "`pong`.",
+      "properties": {
+        "server_ts": {
+          "description": "The answerer's clock.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "t0": {
+          "description": "The `t0` it answers.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "t0",
+        "server_ts"
+      ],
+      "type": "object"
+    },
+    "Question": {
+      "description": "`question`.",
+      "properties": {
+        "severity": {
+          "description": "`info`, `blocking`.",
+          "type": "string"
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The question.",
+          "type": "string"
+        },
+        "to": {
+          "description": "`client` or `operator`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "to",
+        "text",
+        "severity"
+      ],
+      "type": "object"
+    },
+    "RepoRef": {
+      "description": "A repository a task works in.",
+      "properties": {
+        "default_branch": {
+          "description": "The default branch.",
+          "type": "string"
+        },
+        "full_name": {
+          "description": "`owner/name`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "full_name",
+        "default_branch"
+      ],
+      "type": "object"
+    },
+    "Screenshot": {
+      "description": "A screenshot reference (encrypted with the controller's per-instance data key).",
+      "properties": {
+        "kind": {
+          "description": "`terminal` or `browser`.",
+          "type": "string"
+        },
+        "redacted": {
+          "description": "Secret regions blurred.",
+          "type": "boolean"
+        },
+        "ref": {
+          "description": "Where it is.",
+          "type": "string"
+        },
+        "ts": {
+          "description": "When.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "ref",
+        "ts",
+        "kind",
+        "redacted"
+      ],
+      "type": "object"
+    },
+    "SessionEvent": {
+      "description": "`session.event` (IA §12): mirrored into the client's audit trail.",
+      "oneOf": [
+        {
+          "description": "An operator attached.",
+          "properties": {
+            "mode": {
+              "description": "`view`, `drive` or `takeover`.",
+              "type": "string"
+            },
+            "operator": {
+              "description": "The operator's subject.",
+              "type": "string"
+            },
+            "run_id": {
+              "description": "The run.",
+              "type": "string"
+            },
+            "session_id": {
+              "description": "The session.",
+              "type": "string"
+            },
+            "ts": {
+              "description": "When.",
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "attached"
+              ],
+              "type": "string"
+            },
+            "via": {
+              "description": "`tailscale_ssh` or `session_broker`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "session_id",
+            "operator",
+            "via",
+            "mode",
+            "run_id",
+            "ts",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The mode changed.",
+          "properties": {
+            "mode": {
+              "description": "The new mode.",
+              "type": "string"
+            },
+            "session_id": {
+              "description": "The session.",
+              "type": "string"
+            },
+            "ts": {
+              "description": "When.",
+              "format": "date-time",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "mode_changed"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "session_id",
+            "mode",
+            "ts",
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "The operator detached.",
+          "properties": {
+            "duration_s": {
+              "description": "How long.",
+              "format": "int64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "recording_key": {
+              "description": "The recording's upload reference.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "session_id": {
+              "description": "The session.",
+              "type": "string"
+            },
+            "type": {
+              "enum": [
+                "detached"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "session_id",
+            "duration_s",
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "TaskAssign": {
+      "description": "`task.assign`.",
+      "properties": {
+        "attachments": {
+          "description": "Attachments.",
+          "items": {
+            "$ref": "#/components/schemas/Attachment"
+          },
+          "type": "array"
+        },
+        "body": {
+          "description": "Its body.",
+          "type": "string"
+        },
+        "branch_hint": {
+          "description": "A branch name to use.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "class": {
+          "description": "The task class (`plan`, `code`, `review`, `cheap`, `chat`).",
+          "type": "string"
+        },
+        "deadline": {
+          "description": "A deadline.",
+          "format": "date-time",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "definition_of_done": {
+          "description": "The definition of done.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "engagement_id": {
+          "description": "The engagement.",
+          "type": "string"
+        },
+        "priority": {
+          "description": "`urgent`, `normal` or `low`.",
+          "type": "string"
+        },
+        "repos": {
+          "description": "Repositories.",
+          "items": {
+            "$ref": "#/components/schemas/RepoRef"
+          },
+          "type": "array"
+        },
+        "source": {
+          "$ref": "#/components/schemas/TaskSource",
+          "description": "Where it came from."
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "thread": {
+          "description": "The thread so far.",
+          "items": {
+            "$ref": "#/components/schemas/ThreadEntry"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "Its title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "engagement_id",
+        "priority",
+        "class",
+        "title",
+        "body",
+        "source"
+      ],
+      "type": "object"
+    },
+    "TaskCancel": {
+      "description": "`task.cancel`.",
+      "properties": {
+        "reason": {
+          "description": "Why.",
+          "type": "string"
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "TaskMessage": {
+      "description": "`task.message`.",
+      "properties": {
+        "actor": {
+          "$ref": "#/components/schemas/Actor",
+          "description": "`client` or `operator`."
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The message.",
+          "type": "string"
+        },
+        "thread_id": {
+          "description": "The thread.",
+          "type": "string"
+        },
+        "ts": {
+          "description": "When.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "thread_id",
+        "actor",
+        "text",
+        "ts"
+      ],
+      "type": "object"
+    },
+    "TaskProgress": {
+      "description": "`task.progress`.",
+      "properties": {
+        "commits": {
+          "description": "Commits so far.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "files_changed": {
+          "description": "Files changed so far.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "text": {
+          "description": "A line.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "turn": {
+          "description": "The turn.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task_id",
+        "files_changed",
+        "commits",
+        "turn"
+      ],
+      "type": "object"
+    },
+    "TaskSource": {
+      "description": "Where a task came from.",
+      "properties": {
+        "kind": {
+          "description": "`linear`, `github`, `slack`, `telegram`, …",
+          "type": "string"
+        },
+        "ref": {
+          "description": "`ENG-123`.",
+          "type": "string"
+        },
+        "thread_id": {
+          "description": "The conversation.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "A link.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "kind",
+        "ref"
+      ],
+      "type": "object"
+    },
+    "TaskState": {
+      "description": "`task.state`.",
+      "properties": {
+        "from": {
+          "description": "From.",
+          "type": "string"
+        },
+        "mono_ms": {
+          "description": "Monotonic milliseconds.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reason": {
+          "description": "Why.",
+          "type": "string"
+        },
+        "run_id": {
+          "description": "The run.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": "string"
+        },
+        "to": {
+          "description": "To (`queued`, `briefing`, `working`, `waiting_client`, `waiting_operator`, `review`, `done`,\n`failed`, `cancelled`).",
+          "type": "string"
+        },
+        "ts": {
+          "description": "When.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "from",
+        "to",
+        "reason",
+        "ts",
+        "mono_ms"
+      ],
+      "type": "object"
+    },
+    "ThreadEntry": {
+      "description": "One entry of a task's thread so far.",
+      "properties": {
+        "actor": {
+          "$ref": "#/components/schemas/Actor",
+          "description": "Who."
+        },
+        "text": {
+          "description": "What.",
+          "type": "string"
+        },
+        "ts": {
+          "description": "When.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actor",
+        "ts",
+        "text"
+      ],
+      "type": "object"
+    },
+    "TokenUsage": {
+      "description": "Internal token usage (stripped before any client sees the diary, IA §9.5).",
+      "properties": {
+        "cache_read": {
+          "description": "Cache reads.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_write": {
+          "description": "Cache writes.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd_micros": {
+          "description": "Cost, USD micros.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "input": {
+          "description": "Input tokens.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "description": "The model.",
+          "type": "string"
+        },
+        "output": {
+          "description": "Output tokens.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "model",
+        "input",
+        "output",
+        "cache_read",
+        "cache_write",
+        "cost_usd_micros"
+      ],
+      "type": "object"
+    },
+    "Uack": {
+      "description": "`uack`.",
+      "properties": {
+        "up_to_seq": {
+          "description": "Every durable up frame up to this `seq` is persisted.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "up_to_seq"
+      ],
+      "type": "object"
+    },
+    "UsageBatch": {
+      "description": "The payload schema of `usage.batch` (a list of samples), for the frame document.",
+      "items": {
+        "$ref": "#/components/schemas/UsageSample"
+      },
+      "type": "array"
+    },
+    "UsageSample": {
+      "description": "One relay usage sample (`usage.batch` carries a list).",
+      "properties": {
+        "at": {
+          "description": "When.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "cache_read": {
+          "description": "Cache reads.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cache_write": {
+          "description": "Cache writes.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cost_usd_micros": {
+          "description": "The gateway's `X-Ever-Cost-Micros`.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "input": {
+          "description": "Input tokens.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "model": {
+          "description": "The model.",
+          "type": "string"
+        },
+        "output": {
+          "description": "Output tokens.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "run_id": {
+          "description": "The run.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "task_id": {
+          "description": "The task.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "at",
+        "model",
+        "input",
+        "output",
+        "cache_read",
+        "cache_write",
+        "cost_usd_micros"
+      ],
+      "type": "object"
+    },
+    "Welcome": {
+      "description": "`welcome`.",
+      "properties": {
+        "ack_up_to_seq": {
+          "description": "Durable up frames persisted so far.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "config_version": {
+          "description": "The current signed config's version.",
+          "format": "int64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "instance_proto_version": {
+          "description": "The `instance-proto` version the controller will speak.",
+          "type": "string"
+        },
+        "pending_commands": {
+          "description": "Commands waiting.",
+          "format": "int32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "resume_down_from": {
+          "description": "Redelivery starts after this down id.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "server_ts": {
+          "description": "The controller's clock.",
+          "format": "date-time",
+          "type": "string"
+        },
+        "t1": {
+          "description": "The `t0` it answers.",
+          "format": "date-time",
+          "type": "string"
+        }
+      },
+      "required": [
+        "server_ts",
+        "t1",
+        "ack_up_to_seq",
+        "config_version",
+        "pending_commands",
+        "instance_proto_version"
+      ],
+      "type": "object"
+    }
+  },
+  "subprotocol": "ever-instance.v1",
+  "title": "Ever One Runtime API link frames (instance-proto)",
+  "version": "1.0.0"
+}

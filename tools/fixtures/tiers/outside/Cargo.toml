@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# Known-bad fixture for tools/check-crate-tiers.mjs --self-test (never built).
+[workspace]
+members = [
+  "crates/misc/thing",
+]

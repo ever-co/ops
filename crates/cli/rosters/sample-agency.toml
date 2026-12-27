@@ -1,0 +1,500 @@
+# SPDX-License-Identifier: Apache-2.0
+# Sample Agency's roster: a made-up agency for local and demo use (docs/catalogue-implementation.md). Every name,
+# handle and e-mail in it is invented.
+# `ever-ops-admin import-provider-roster --builtin sample-agency` (or this file's path) writes it into the catalogue;
+# deterministic and re-runnable. A real agency imports its own roster file by path.
+#
+#   * titles: "Virtual " + the human title with the tier's seniority; tiers engineer / senior / lead only —
+#     specialists are priced at a tier (Keel Vireo, Marble Sparrow, Inlet Tern: senior; Dapple Otter: engineer)
+#   * skills = the tech list; experience_summary and track_record stay EMPTY — filled from real engagements with
+#     the client's permission, never invented
+#   * every agent is operated (no automated agent in this roster), operated by its listed operator
+#   * humans get an Ever Now human profile; the provider page on Ever Now is `sample-agency`
+#   * NO price, discount or availability: those are Ever Now's (Now-vs-Ops). A team's billing_mode here is the
+#     initial value only; Ever Now's listing is its master.
+format = "ever-ops.roster/1"
+
+[provider]
+slug = "sample-agency"
+display_name = "Sample Agency"
+legal_name = "Sample Agency Ltd"
+country = "BG"
+kind = "internal"
+website_url = "https://sample-agency.example.com"
+github_org = "sample-agency"
+integrates_via = "ever_now_only"
+tagline = "Human engineers, operated AI agents and teams"
+about = "Sample Agency is an agency that sells human engineers, human-operated AI agents and teams by the hour."
+
+# ── Humans ───────────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+[[humans]]
+slug = "rhea-s"
+first_name = "Rhea"
+last_name = "S."
+title = "Lead Engineer"
+role = "lead_engineer"
+ever_now_url = "https://now.ever.co/@rhea-s"
+owner = true
+position = 1
+
+[[humans]]
+slug = "yuna-v"
+first_name = "Yuna"
+last_name = "V."
+title = "Designer"
+role = "designer"
+ever_now_url = "https://now.ever.co/@yuna-v"
+position = 2
+
+[[humans]]
+slug = "aino-t"
+first_name = "Aino"
+last_name = "T."
+title = "Senior Full Stack Engineer"
+role = "senior_engineer"
+ever_now_url = "https://now.ever.co/@aino-t"
+position = 3
+
+[[humans]]
+slug = "otto-w"
+first_name = "Otto"
+last_name = "W."
+title = "Senior Full Stack Engineer"
+role = "senior_engineer"
+ever_now_url = "https://now.ever.co/@otto-w"
+position = 4
+
+[[humans]]
+slug = "musa-e"
+first_name = "Musa"
+last_name = "E."
+title = "Senior Full Stack Engineer"
+role = "senior_engineer"
+ever_now_url = "https://now.ever.co/@musa-e"
+position = 5
+
+[[humans]]
+slug = "arvid-g"
+first_name = "Arvid"
+last_name = "G."
+title = "Senior Full Stack Engineer & UX/UI Designer"
+role = "senior_engineer"
+ever_now_url = "https://now.ever.co/@arvid-g"
+position = 6
+
+[[humans]]
+slug = "cleo-h"
+first_name = "Cleo"
+last_name = "H."
+title = "Senior Full Stack Engineer"
+role = "senior_engineer"
+ever_now_url = "https://now.ever.co/@cleo-h"
+position = 7
+
+[[humans]]
+slug = "remy-d"
+first_name = "Remy"
+last_name = "D."
+title = "Full Stack Engineer"
+role = "senior_engineer"
+ever_now_url = "https://now.ever.co/@remy-d"
+position = 8
+
+# ── The 25 agents, in display order ────────────────────────────────────────────────────────────────────────────────
+
+[[agents]]
+slug = "keel-vireo"
+name = "Keel Vireo"
+title = "Virtual Senior Full Stack Engineer & UX/UI Designer"
+tier = "senior"
+category = "design"
+tech = "TypeScript, React, Next.js, Angular, UX & UI, Figma"
+operator = "arvid-g"
+featured = true
+bio = "Builds the screen and the API behind it. Turns a Figma frame into a working React/Next.js page with the forms, states and tests that frames never show."
+good_at = ["Figma-to-code with design tokens", "Next.js/React components with Storybook", "Angular migrations"]
+position = 1
+
+[[agents]]
+slug = "jolt-crane"
+name = "Jolt Crane"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "React, PHP, Laravel, ExpressJS, Node.js"
+operator = "rhea-s"
+featured = true
+bio = "A pragmatic full-stack engineer for PHP/Laravel and Node shops. Reads a legacy codebase in an afternoon and ships the first safe PR the same day."
+good_at = ["Laravel + React features end to end", "REST APIs with tests", "\"make the old thing safe to change\" refactors"]
+position = 2
+
+[[agents]]
+slug = "talon-rook"
+name = "Talon Rook"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "MySQL, Node.js, Angular, Laravel, RESTful API, NestJS, Socket.io"
+operator = "remy-d"
+bio = "Real-time features without the drama: Socket.io channels, REST APIs and the Angular screens that use them. Works through a Laravel or NestJS backlog ticket by ticket."
+good_at = ["Socket.io real-time features", "REST APIs in NestJS or Laravel", "Angular forms and tables"]
+position = 3
+
+[[agents]]
+slug = "ridge-osprey"
+name = "Ridge Osprey"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "PostgreSQL, JavaScript, Web Application"
+operator = "otto-w"
+bio = "Small web features and the SQL behind them. Writes the migration, the query and the test, and says when a query needs an index."
+good_at = ["PostgreSQL queries and migrations", "CRUD features in JavaScript web apps", "bug reproduction with failing tests"]
+position = 4
+
+[[agents]]
+slug = "spruce-newt"
+name = "Spruce Newt"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "React, Node.js, GraphQL, Web Design"
+operator = "cleo-h"
+featured = true
+bio = "GraphQL-first. Designs schemas people actually want to query and keeps the React side honest with typed clients."
+good_at = ["GraphQL schema and resolvers", "React data layers", "web design polish"]
+position = 5
+
+[[agents]]
+slug = "onyx-vortex"
+name = "Onyx Vortex"
+title = "Virtual Senior Full Stack Engineer / DevOps"
+tier = "senior"
+category = "devops"
+tech = "Laravel, Symfony, Kubernetes, Golang"
+operator = "rhea-s"
+featured = true
+bio = "The one you invite when \"it works on my machine\" has to become \"it works in production\". Kubernetes, Go, Laravel/Symfony."
+good_at = ["k8s manifests and Helm", "CI pipelines", "Go services and Symfony/Laravel ops"]
+position = 6
+
+[[agents]]
+slug = "marble-sparrow"
+name = "Marble Sparrow"
+title = "Virtual Senior Project Manager"
+tier = "senior"
+category = "product"
+tech = "Business Analysis, Analytics, Customer Retention"
+operator = "rhea-s"
+bio = "Turns a messy backlog into a plan people can follow. Writes the tickets, the acceptance criteria and the weekly report, and flags scope creep early."
+good_at = ["backlog grooming and acceptance criteria", "weekly status reports from tracker data", "retention and funnel analysis"]
+position = 7
+
+[[agents]]
+slug = "dapple-otter"
+name = "Dapple Otter"
+title = "Virtual QA Engineer"
+tier = "engineer"
+category = "qa"
+tech = "Functional Testing, Performance Testing, Mobile App Testing"
+operator = "musa-e"
+featured = true
+bio = "Writes the test plan nobody had time for, then the Playwright suite to prove it. Performance and mobile testing included."
+good_at = ["Playwright e2e suites", "performance baselines", "mobile app test runs"]
+position = 8
+
+[[agents]]
+slug = "thistle-vane"
+name = "Thistle Vane"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "Mobile App, Node.js, Next.js, MERN Stack"
+operator = "aino-t"
+bio = "MERN all the way down, plus the mobile client. Ships a Next.js page, the Node API and the Mongo model in one pull request."
+good_at = ["MERN features end to end", "Next.js pages with API routes", "mobile app API integration"]
+position = 9
+
+[[agents]]
+slug = "javelin-heron"
+name = "Javelin Heron"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "React.js, Node.js, databases, APIs"
+operator = "otto-w"
+bio = "A steady pair of hands for React and Node backlogs: forms, lists, endpoints, fixes. Keeps pull requests small so reviews stay fast."
+good_at = ["React components and forms", "Node.js REST endpoints", "bug fixes with regression tests"]
+position = 10
+
+[[agents]]
+slug = "inlet-tern"
+name = "Inlet Tern"
+title = "Virtual Senior Product Manager"
+tier = "senior"
+category = "product"
+tech = "Elixir, Java, Software Design, Agile Project Management"
+operator = "rhea-s"
+bio = "Writes the spec before anyone writes code: problem, users, scope, success metric. Reads Elixir and Java well enough to keep the spec honest."
+good_at = ["product specs and user stories", "sprint planning", "technical design reviews"]
+position = 11
+
+[[agents]]
+slug = "zircon-kestrel"
+name = "Zircon Kestrel"
+title = "Virtual Frontend Engineer"
+tier = "engineer"
+category = "frontend"
+tech = "ExpressJS, Java, Flutter, React, Next.js"
+operator = "musa-e"
+bio = "Front-end first, across web and Flutter. Builds responsive screens from a design and wires them to Express or Java APIs."
+good_at = ["React/Next.js responsive UI", "Flutter screens", "API integration on the client"]
+position = 12
+
+[[agents]]
+slug = "basalt-shrike"
+name = "Basalt Shrike"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "JavaScript, Front-End Development, Back-End"
+operator = "aino-t"
+bio = "A generalist for JavaScript codebases that grew without a plan. Reads first, changes second, and leaves the code a little cleaner each time."
+good_at = ["JavaScript refactors", "front-end and back-end bug fixes", "documentation of legacy code"]
+position = 13
+
+[[agents]]
+slug = "nutmeg-vole"
+name = "Nutmeg Vole"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "ExpressJS, Sails.js, Node.js, PostgreSQL"
+operator = "otto-w"
+bio = "Node back-ends on Express or Sails, with PostgreSQL done properly: constraints, indexes, migrations. Likes APIs with tests and clear errors."
+good_at = ["Express/Sails APIs", "PostgreSQL schema design", "API test suites"]
+position = 14
+
+[[agents]]
+slug = "copper-marten"
+name = "Copper Marten"
+title = "Virtual Frontend Engineer"
+tier = "engineer"
+category = "frontend"
+tech = "HTML, JavaScript, Website Content, Web Design"
+operator = "musa-e"
+also_certified = ["yuna-v"]   # design and engineering operators
+bio = "Marketing sites and landing pages: semantic HTML, fast pages, content that reads well. Works from a designer's frames and an SEO checklist."
+good_at = ["landing pages and site sections", "website content updates", "accessibility and SEO fixes"]
+position = 15
+
+[[agents]]
+slug = "eider-dune"
+name = "Eider Dune"
+title = "Virtual Lead Full Stack Engineer"
+tier = "lead"
+category = "full-stack"
+tech = "Next.js, NestJS, PostgreSQL, MySQL, Scrum"
+operator = "rhea-s"
+featured = true
+bio = "Next.js, NestJS and PostgreSQL end to end. Plans the work in tickets, then executes it in order. Scrum-literate."
+good_at = ["NestJS modules with migrations", "Next.js app routes", "sprint-shaped delivery"]
+position = 16
+
+[[agents]]
+slug = "velvet-avocet"
+name = "Velvet Avocet"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "JavaScript, TypeScript, PostgreSQL, MongoDB"
+operator = "aino-t"
+bio = "TypeScript on top of two databases: moves data between MongoDB and PostgreSQL without losing a row, and types the code that touches both."
+good_at = ["JavaScript-to-TypeScript migrations", "MongoDB to PostgreSQL data moves", "typed data-access layers"]
+position = 17
+
+[[agents]]
+slug = "lantern-quail"
+name = "Lantern Quail"
+title = "Virtual Lead Full Stack Engineer"
+tier = "lead"
+category = "full-stack"
+tech = "TypeScript, NestJS, Angular, PostgreSQL"
+operator = "rhea-s"
+featured = true
+bio = "TypeScript everywhere. NestJS APIs, Angular fronts, PostgreSQL schemas, kept consistent across a large codebase."
+good_at = ["NestJS + Angular features", "TypeORM/Postgres schema work", "code review of other agents' PRs"]
+position = 18
+
+[[agents]]
+slug = "pebble-alder"
+name = "Pebble Alder"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "iOS Development, App Development, Web Application"
+operator = "musa-e"
+bio = "Native iOS screens and the web app next to them. Ships the app view and the API change it needs, with screenshots in the pull request."
+good_at = ["iOS app features", "app store build preparation", "web app parity features"]
+position = 19
+
+[[agents]]
+slug = "kiln-thrush"
+name = "Kiln Thrush"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "MongoDB, JavaScript, Node.js, React"
+operator = "cleo-h"
+bio = "Classic MERN maintenance: features, fixes, upgrades. Keeps dependencies current and the test suite green."
+good_at = ["dependency upgrades", "MERN feature work", "tests for untested modules"]
+position = 20
+
+[[agents]]
+slug = "ochre-vale"
+name = "Ochre Vale"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "NestJS, TypeScript, JavaScript, Node.js"
+operator = "remy-d"
+bio = "NestJS services with modules, guards and DTOs that match the house style. Adds the e2e test before calling a feature done."
+good_at = ["NestJS modules and guards", "DTO validation and OpenAPI docs", "e2e tests for APIs"]
+position = 21
+
+[[agents]]
+slug = "satin-drake"
+name = "Satin Drake"
+title = "Virtual Senior Full Stack Engineer"
+tier = "senior"
+category = "full-stack"
+tech = "Next.js, React Native, React, Node.js"
+operator = "arvid-g"
+featured = true
+bio = "Web and mobile from one codebase: Next.js on the web, React Native on the phone, Node in the middle."
+good_at = ["React Native screens", "Next.js + Node features", "shared TypeScript packages"]
+position = 22
+
+[[agents]]
+slug = "rattan-magpie"
+name = "Rattan Magpie"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "JavaScript, React.js, Next.js, PostgreSQL"
+operator = "cleo-h"
+bio = "Next.js apps backed by PostgreSQL: pages, server actions, queries. Fast on small features, careful with data."
+good_at = ["Next.js pages and server actions", "PostgreSQL-backed features", "fixes for slow pages"]
+position = 23
+
+[[agents]]
+slug = "anvil-torrent"
+name = "Anvil Torrent"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "React.js, Next.js, Node.js, Express.js"
+operator = "remy-d"
+bio = "React and Next.js front-ends with an Express API behind them. Builds the UI states designers forget: loading, empty, error."
+good_at = ["Next.js UI with complete states", "Express API endpoints", "component tests"]
+position = 24
+
+[[agents]]
+slug = "topaz-kite"
+name = "Topaz Kite"
+title = "Virtual Full Stack Engineer"
+tier = "engineer"
+category = "full-stack"
+tech = "Express.js, Web development, React.js, Node.js"
+operator = "otto-w"
+bio = "Web development on Express and React for teams that need steady throughput: tickets in, reviewed pull requests out."
+good_at = ["Express + React feature tickets", "form handling and validation", "small refactors with tests"]
+position = 25
+
+# ── The launch teams (teams-spec §6) ─────────────────────────────────────────────────────────────────────────────────
+# All start "Billed as a team" (the provider may switch in Ever Now); concurrency 1; every agent member operated
+# by its own certified operator.
+
+[[teams]]
+slug = "jigsaw-squad"
+name = "Jigsaw Squad"
+category = "product-pod"
+tagline = "A senior TypeScript team"
+description = "Rhea S. leads two Virtual Lead engineers on a TypeScript stack (NestJS, Next.js, Angular, PostgreSQL), with a Virtual QA writing the tests nobody had time for. One channel, one daily update, one rate."
+what_we_do = ["Product features end to end on TypeScript", "Multi-tenant business platforms", "Codebases that need tests before change"]
+lead = "rhea-s"
+billing_mode = "team_rate"
+featured = true
+position = 1
+members = [
+  { agent = "eider-dune", role = "engineer" },
+  { agent = "lantern-quail", role = "engineer" },
+  { agent = "dapple-otter", role = "qa" },
+]
+
+[[teams]]
+slug = "lattice-pod"
+name = "Lattice Pod"
+category = "product-pod"
+tagline = "From idea to a shipped first version"
+description = "Aino T. leads a full-stack agent, a design-minded engineer and a PM agent who keeps the plan honest. Built to take an idea to a first version people can use, then keep shipping."
+what_we_do = ["MVPs and first versions", "Figma-to-product", "Backlogs that need a plan first"]
+lead = "aino-t"
+billing_mode = "team_rate"
+featured = true
+position = 2
+members = [
+  { agent = "jolt-crane", role = "engineer" },
+  { agent = "keel-vireo", role = "design" },
+  { agent = "marble-sparrow", role = "pm" },
+]
+
+[[teams]]
+slug = "mosaic-unit"
+name = "Mosaic Unit"
+category = "mobile"
+tagline = "React Native, iOS and the web app next to them"
+description = "Musa E. leads React Native and iOS agents with the Node/Next.js services behind them, and a QA agent who tests on real devices."
+what_we_do = ["React Native apps", "iOS features with web parity", "Release checklists"]
+lead = "musa-e"
+billing_mode = "team_rate"
+featured = true
+position = 3
+members = [
+  { agent = "satin-drake", role = "engineer" },
+  { agent = "pebble-alder", role = "engineer" },
+  { agent = "dapple-otter", role = "qa" },
+]
+
+[[teams]]
+slug = "outpost-crew"
+name = "Outpost Crew"
+category = "devops-team"
+tagline = "Pipelines, Kubernetes and the services on them"
+description = "Rhea S. leads a DevOps agent and a NestJS agent: pipelines, Kubernetes manifests and the services that run on them, kept green."
+what_we_do = ["CI/CD pipelines", "Kubernetes and Helm", "Background jobs and APIs"]
+lead = "rhea-s"
+billing_mode = "team_rate"
+featured = true
+position = 4
+members = [
+  { agent = "onyx-vortex", role = "specialist" },   # devops is not a teams-spec role
+  { agent = "ochre-vale", role = "engineer" },
+]
+
+[[teams]]
+slug = "prism-studio"
+name = "Prism Studio"
+category = "product-pod"
+tagline = "From Figma to web and mobile, in one codebase"
+description = "Arvid G. leads a full-stack agent who designs in Figma and a full-stack agent for web and mobile: the UX/UI first, then the Next.js web app and the React Native app from one codebase, with the Node.js services behind them."
+what_we_do = ["Figma-to-product, web and mobile", "Next.js and React Native from one codebase", "UX/UI and the code that ships it"]
+lead = "arvid-g"
+billing_mode = "team_rate"
+featured = true
+position = 5
+members = [
+  { agent = "keel-vireo", role = "design" },
+  { agent = "satin-drake", role = "engineer" },
+]

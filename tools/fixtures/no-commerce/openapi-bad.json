@@ -1,0 +1,8 @@
+{
+  "openapi": "3.1.0",
+  "paths": {
+    "/v1/client/checkout": { "post": {} },
+    "/v1/client/engagements/{id}/prices": { "get": {} },
+    "/v1/me": { "get": {} }
+  }
+}

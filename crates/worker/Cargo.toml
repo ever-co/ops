@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-worker"
+description = "Ever Ops T6 role lib `worker`: background jobs (activation, platform requests, meter rollups, usage reports, slot scheduler, payouts, retention incl. the gateway's transients)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+ever-ops-auth.workspace = true
+ever-ops-evernow-api.workspace = true
+ever-ops-core.workspace = true
+ever-ops-db.workspace = true
+ever-ops-domain-catalog.workspace = true
+ever-ops-domain-engagements.workspace = true
+ever-ops-domain-gateway.workspace = true
+ever-ops-domain-instances.workspace = true
+ever-ops-domain-providers.workspace = true
+ever-ops-notifier-api.workspace = true
+ever-ops-platform-api.workspace = true
+ever-ops-plugin-evernow.workspace = true
+ever-ops-plugin-notify.workspace = true
+ever-ops-plugin-webhooks.workspace = true
+futures-util.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

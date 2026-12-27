@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* Tailwind v4 mapping onto the Ever Now tokens (ui-kit-spec §2): `bg-surface`, `text-muted`,
+ * `border-line`, `rounded-md`, `font-sans`, `text-kind-agent`, `bg-state-working` … resolve to the
+ * custom properties of tokens.css. `inline` makes each utility reference the token itself, and
+ * `reference` keeps Tailwind from re-declaring these names in its theme layer (they are declared
+ * once, in tokens.css). */
+@theme inline reference {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-faint-glyph: var(--faint-glyph);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-control: var(--line-control);
+  --color-line-hover: var(--line-hover);
+  --color-line-control-hover: var(--line-control-hover);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-brand: var(--brand);
+  --color-brand-hl: var(--brand-hl);
+  --color-brand-util: var(--brand-util);
+  --color-link: var(--link);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-ok: var(--ok);
+  --color-warn-fg: var(--warn-fg);
+  --color-warn-bg: var(--warn-bg);
+  --color-danger-fg: var(--danger-fg);
+  --color-danger-bg: var(--danger-bg);
+  --color-popover: var(--popover);
+  --color-kind-human: var(--kind-human);
+  --color-kind-agent: var(--kind-agent);
+  --color-kind-team: var(--kind-team);
+  --color-badge-operated: var(--badge-operated);
+  --color-badge-automated: var(--badge-automated);
+  --color-state-working: var(--state-working);
+  --color-state-waiting: var(--state-waiting);
+  --color-state-paused: var(--state-paused);
+  --color-state-failed: var(--state-failed);
+  --color-gate-buyer: var(--gate-buyer);
+  --color-gate-provider: var(--gate-provider);
+  --color-gate-none: var(--gate-none);
+  --font-sans: var(--font-sans);
+  --font-serif: var(--font-serif);
+  --font-mono: var(--font-mono);
+  --radius-sm: var(--radius-sm);
+  --radius: var(--radius);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-pill: var(--radius-pill);
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-pop: var(--shadow-pop);
+}

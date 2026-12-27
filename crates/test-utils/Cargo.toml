@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-test-utils"
+description = "Ever Ops T0 test utilities: throwaway Postgres databases with the four Ever Ops roles."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow.workspace = true
+sqlx.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

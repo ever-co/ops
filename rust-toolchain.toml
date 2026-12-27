@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+# The pinned Rust toolchain (deployment-spec §12). Current stable; the Dockerfiles use the same release.
+[toolchain]
+channel = "1.98"
+components = ["clippy", "rustfmt", "rust-src", "rust-analyzer"]
+profile = "default"

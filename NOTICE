@@ -1,0 +1,13 @@
+Ever Ops
+Copyright 2026 Ever Co. LTD and contributors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes software developed as part of the Ever family of products
+(https://ever.co), including Ever One's platform contract vendored under
+vendor/ever-one/ (Apache-2.0, see vendor/ever-one/LICENSE). Third-party
+components keep their own licences; the dependency licence policy is enforced
+in CI (`cargo deny`, the `licence` job). The licence texts of the icons and
+of the font used in the logo are in CREDITS.md.
+
+Ever® and Ever Ops™ are trademarks of Ever Co. LTD. See TRADEMARKS.md.

@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ever-now:events:listing.updated:v1",
+  "title": "listing.updated v1",
+  "description": "A listing's stored terms changed. Published once per committed change, never for a save that changed nothing. Carries the whole listing as held after the change (not a diff), the names of the terms that moved, which surface moved them, and the listing's version: the opaque value the workspace read-back serves and If-Match compares.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "seller",
+    "seller_handle",
+    "workspace_id",
+    "listing",
+    "changed",
+    "source",
+    "version",
+    "updated_at"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "The version of the shape this body was written at — at least 1, so a body written at a later version (a strict superset) still validates against this one."
+    },
+    "seller": {
+      "$ref": "#/$defs/handle"
+    },
+    "seller_handle": {
+      "$ref": "#/$defs/handle"
+    },
+    "workspace_id": {
+      "type": ["string", "null"],
+      "description": "The seller workspace that owns the seller account, or null."
+    },
+    "listing": {
+      "type": "object",
+      "description": "The terms a buyer is offered, as held after the change.",
+      "required": [
+        "block_nanos",
+        "floor_minor",
+        "currency",
+        "pending_floor_minor",
+        "lead_offset_nanos",
+        "escrow",
+        "paused",
+        "start_rule"
+      ],
+      "properties": {
+        "block_nanos": {
+          "type": "string",
+          "minLength": 1,
+          "description": "The block on offer, in nanoseconds, as a decimal string."
+        },
+        "floor_minor": {
+          "$ref": "#/$defs/minor"
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        },
+        "pending_floor_minor": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "A floor reset waiting for the next auction boundary, or null. Private: not on the public stream."
+        },
+        "lead_offset_nanos": {
+          "type": "string",
+          "minLength": 1,
+          "description": "How long after the queue a sold block starts, in nanoseconds, as a decimal string."
+        },
+        "escrow": {
+          "type": "boolean",
+          "description": "Paid after the work."
+        },
+        "paused": {
+          "type": "boolean",
+          "description": "The seller paused selling."
+        },
+        "start_rule": {
+          "enum": ["queue", "operator_slots"],
+          "description": "When a sold block starts: after the queue, or at the first free operator window."
+        },
+        "mode": {
+          "enum": ["auction", "fixed_price"],
+          "description": "How the listing is sold (spec 037). Absent on events written before fixed prices existed; `auction` when the listing has no fixed price."
+        },
+        "list_price_minor": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "The hourly list price in the listing's currency's minor units (fixed price only); null for an auction."
+        },
+        "offers": {
+          "type": "array",
+          "description": "The hour-block offers in the seller's order, at most five (fixed price only); empty for an auction.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hours", "discount_bps"],
+            "properties": {
+              "hours": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "The block's length in whole hours, 1 to 1000."
+              },
+              "discount_bps": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The seller's discount in basis points, 0 to 9000."
+              }
+            }
+          }
+        },
+        "billing_mode": {
+          "enum": ["per_member", "team_rate", null],
+          "description": "How a team's list price is meant (fixed price only); null for an auction."
+        }
+      }
+    },
+    "changed": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "description": "The names of the listing's terms this change moved, each once; every one when the listing was created. Never empty: a write that moved nothing publishes nothing.",
+      "items": {
+        "enum": [
+          "block_nanos",
+          "floor_minor",
+          "currency",
+          "pending_floor_minor",
+          "lead_offset_nanos",
+          "escrow",
+          "paused",
+          "start_rule",
+          "mode",
+          "list_price_minor",
+          "offers",
+          "billing_mode"
+        ]
+      }
+    },
+    "source": {
+      "enum": ["console", "workspace_api", "engine"],
+      "description": "Who changed it: console, the seller's own routes; workspace_api, the seller workspace's routes; engine, the market itself (the floor raised to a winning bid, a pending reset landing or spent at an auction boundary)."
+    },
+    "version": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The listing's version after the change. Opaque: compare, never parse."
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the change committed."
+    }
+  },
+  "$defs": {
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code of every amount beside it."
+    },
+    "minor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "An amount in the currency's minor units (cents)."
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A seller's public handle."
+    }
+  }
+}

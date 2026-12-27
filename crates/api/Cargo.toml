@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-api"
+description = "Ever Ops T6 role libs: api (public, client, provider, staff routers), instance (ops-instance link) and hooks (ops-hooks webhooks)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+base64.workspace = true
+ever-ops-auth.workspace = true
+ever-ops-evernow-api.workspace = true
+ever-ops-connector-api.workspace = true
+ever-ops-core.workspace = true
+ever-ops-db.workspace = true
+ever-ops-domain-approvals.workspace = true
+ever-ops-domain-catalog.workspace = true
+ever-ops-domain-diary.workspace = true
+ever-ops-domain-time-logs.workspace = true
+ever-ops-domain-engagements.workspace = true
+ever-ops-domain-gateway.workspace = true
+ever-ops-domain-identities.workspace = true
+ever-ops-domain-instances.workspace = true
+ever-ops-domain-meter.workspace = true
+ever-ops-domain-payouts.workspace = true
+ever-ops-domain-providers.workspace = true
+ever-ops-domain-teams.workspace = true
+ever-ops-domain-usage.workspace = true
+ever-ops-notifier-api.workspace = true
+ever-ops-plugin-api.workspace = true
+ever-ops-platform-api.workspace = true
+ever-ops-plugin-evernow.workspace = true
+ever-ops-plugin-webhooks.workspace = true
+ever-ops-realtime.workspace = true
+futures-util.workspace = true
+ever-ops-plugin-host.workspace = true
+ever-ops-plugin-notify.workspace = true
+ever-one-instance-proto.workspace = true
+hex.workspace = true
+hmac.workspace = true
+hyper-util.workspace = true
+rand.workspace = true
+reqwest.workspace = true
+ring.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+time.workspace = true
+tokio-rustls.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+ulid.workspace = true
+url.workspace = true
+utoipa-axum.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+tower.workspace = true
+x509-parser.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

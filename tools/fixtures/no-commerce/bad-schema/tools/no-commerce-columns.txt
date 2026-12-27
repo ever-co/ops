@@ -1,0 +1,3 @@
+# Known-bad fixture: a mirror entry on a table without read_at, and a stale entry.
+people.hourly_minor  # mirror: pretends to be read from Ever Now
+gone.price_minor     # mirror: the table does not exist

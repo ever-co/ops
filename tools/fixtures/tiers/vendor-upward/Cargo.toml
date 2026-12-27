@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Known-bad fixture for tools/check-crate-tiers.mjs --self-test (never built): a vendored upstream
+# crate that depends on an Ever Ops crate.
+[workspace]
+members = [
+  "crates/core",
+  "vendor/up/thing",
+]

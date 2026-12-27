@@ -1,0 +1,21 @@
+{
+  "name": "@ever-ops/serve",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "Production server for Ever Ops's SolidStart apps: API proxy, sign-in flow, GlitchTip tunnel, 64 KB CSS inlining.",
+  "type": "module",
+  "exports": {
+    ".": "./src/serve.mjs",
+    "./css-inline": "./src/css-inline.mjs",
+    "./cookies": "./src/cookies.mjs",
+    "./theme-store": "./src/theme-store.mjs",
+    "./next": "./src/next.mjs"
+  },
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}

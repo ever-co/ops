@@ -1,0 +1,22 @@
+# Columns whose names speak the price / fee / charge vocabulary (M9, tools/check-no-commerce.mjs), one per line:
+#   <table>.<column>  # <category>: <reason>
+# Categories: mirror (read from Ever Now; the table must carry read_at timestamptz NOT NULL) · reported (one
+# purchase / payout as the channel reported it) · pass-through (money passed to the provider) · at-cost (Ever One
+# usage recovered from providers, no mark-up) · provider-invoice (the at-cost CMU- invoices to providers) · display.
+# Ever Ops holds no buyer price, fee schedule or charge of its own; a column that is not listed here fails the gate.
+ever_now_price_mirror.hourly_minor       # mirror: the listing's hourly price as Ever Now reported it (source_version, read_at)
+ever_now_price_mirror.team_hourly_minor  # mirror: a team's "Billed as a team" rate as Ever Now reported it (no floor)
+ever_now_price_mirror.member_rates       # mirror: a team's "Billed per member" member rates as Ever Now reported them
+entitlement_pools.channel_fee_minor      # reported: Ever Now's seller fee on one purchase (time.slot_won price_paid), passed through so the provider bears it
+entitlement_pools.discount_bps           # reported: the provider's block discount as Ever Now reported the purchase; never set by Ever Ops
+trial_applications.fee_amount_minor      # reported: the $9 verification fee as Ever Now reported it; NULL on the direct path (CHECK)
+trial_applications.fee_currency          # reported: the currency of that reported fee
+trial_applications.fee_paid_at           # reported: set only by the verified time.slot_won with sale_type trial
+trial_applications.fee_non_refundable    # reported: Ever Now's trial terms (non-refundable); CHECK pins it true
+trial_grants.verification_fee_minor      # pass-through: the $9 the provider receives in full, as Ever Now reported it
+settlement_statements.fee_minor          # reported: Ever Works' take on its partner settlement, as Ever Works reported it
+payout_statements.channel_fees_minor     # pass-through: the channel's seller fee the provider bears, from the ledger (no Ever Ops fee)
+payout_statements.trial_fees_minor       # pass-through: trial verification fees paid to the provider in full
+tax_rules.rate_bp                        # provider-invoice: VAT on the at-cost CMU- Ever One usage invoices to providers only (billing §7.4)
+fx_rates.rate                            # display: EUR display conversion; every recorded amount is USD
+stripe_transfer_import.fee_minor         # reported: Stripe's fee on a Connect transfer to a provider, borne by the platform (R10)

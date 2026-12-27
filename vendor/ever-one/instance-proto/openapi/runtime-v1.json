@@ -1,0 +1,1090 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ever One Runtime API (instance-proto)",
+    "description": "Defined by Ever One, implemented by each instance's controller (Ever Ops first): enrollment at the controller's public base (Ever Ops: https://ops-instance.ever.co), everything else over the tailnet with the instance certificate (URI SAN spiffe://one.ever.co/instance/<id>). A controller may not add or change a field (instance-agent spec §0A; spec 014 §2.4).",
+    "contact": {
+      "name": "Ever"
+    },
+    "license": {
+      "name": "Apache-2.0"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/instance/cert/renew": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "cert_renew",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertRenewRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Relayed to Ever One's `:renew-identity`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertRenewResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instance/enroll": {
+      "post": {
+        "tags": [
+          "enrollment"
+        ],
+        "operationId": "enroll",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EnrollRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Signed by the controller (`Ever-Signature`: Ed25519 over the canonical JSON); the certificate, Tailscale key and secrets-edge role are Ever One's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The one error: `enrollment_refused` with a reason code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EnrollmentRefused"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "10 requests per minute per source IP; `Retry-After`"
+          }
+        }
+      }
+    },
+    "/v1/instance/github/token": {
+      "post": {
+        "tags": [
+          "secrets"
+        ],
+        "operationId": "github_token",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GithubTokenRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Repo-scoped installation token, ≤ 1 h",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GithubToken"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instance/link": {
+      "get": {
+        "tags": [
+          "link"
+        ],
+        "operationId": "link",
+        "parameters": [
+          {
+            "name": "Sec-WebSocket-Protocol",
+            "in": "header",
+            "description": "`ever-instance.v1`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "101": {
+            "description": "The link: JSON text frames of the catalogue in frames-v1.json"
+          }
+        }
+      }
+    },
+    "/v1/instance/meter-events": {
+      "post": {
+        "tags": [
+          "metering"
+        ],
+        "operationId": "meter_events",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeterBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "At most 500 events and 512 KB; `acked[boot_id]` is what the spool may drop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeterAck"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Back off 1–60 s"
+          }
+        }
+      }
+    },
+    "/v1/instance/secrets/lease": {
+      "post": {
+        "tags": [
+          "secrets"
+        ],
+        "operationId": "secrets_lease",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SecretsLeaseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The controller's own items only (`mcp/<server>`); never the inference token (C8)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SecretsLease"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "`item_not_allowed`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemNotAllowed"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instance/uploads": {
+      "post": {
+        "tags": [
+          "uploads"
+        ],
+        "operationId": "uploads",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "A single-use presigned URL; the machine never holds bucket credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadGrant"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CertRenewRequest": {
+        "type": "object",
+        "description": "`POST /v1/instance/cert/renew` (relayed to Ever One's `:renew-identity`).",
+        "required": [
+          "csr",
+          "current_serial"
+        ],
+        "properties": {
+          "csr": {
+            "type": "string",
+            "description": "A CSR for a **new** key."
+          },
+          "current_serial": {
+            "type": "string",
+            "description": "The current serial."
+          },
+          "rotate_nonce": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The one-shot nonce of a forced rotation (`instance.command rotate`)."
+          }
+        }
+      },
+      "CertRenewResponse": {
+        "type": "object",
+        "description": "`200` for a renewal.",
+        "required": [
+          "client_cert",
+          "ca_chain"
+        ],
+        "properties": {
+          "ca_chain": {
+            "type": "string",
+            "description": "The chain."
+          },
+          "client_cert": {
+            "type": "string",
+            "description": "The new 7-day certificate."
+          }
+        }
+      },
+      "DeployConsent": {
+        "type": "object",
+        "description": "A standing per-environment deploy consent (automated agents under `no_gate`, H1).",
+        "required": [
+          "env",
+          "consent_ref"
+        ],
+        "properties": {
+          "consent_ref": {
+            "type": "string",
+            "description": "The consent artefact."
+          },
+          "env": {
+            "type": "string",
+            "description": "The environment."
+          }
+        }
+      },
+      "EnrollRequest": {
+        "type": "object",
+        "description": "`POST /v1/instance/enroll` request.",
+        "required": [
+          "instance_id",
+          "machine_id",
+          "token",
+          "csr",
+          "image_version",
+          "host_facts"
+        ],
+        "properties": {
+          "csr": {
+            "type": "string",
+            "description": "PEM CSR for a key generated on tmpfs (Ed25519 or P-256), CN `ins_<id>`."
+          },
+          "host_facts": {
+            "$ref": "#/components/schemas/HostFacts",
+            "description": "The machine."
+          },
+          "image_version": {
+            "type": "string",
+            "description": "`/etc/ever-instance-agent/image-version`."
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "From `enroll.toml`."
+          },
+          "machine_id": {
+            "type": "string",
+            "description": "As recorded by Ever One."
+          },
+          "selftest": {
+            "description": "The image tests' and `doctor`'s summary (PS §4.5)."
+          },
+          "token": {
+            "type": "string",
+            "description": "The one-time `etie_…` token (never in a header or URL)."
+          }
+        }
+      },
+      "EnrollResponse": {
+        "type": "object",
+        "description": "`200` for an enrollment, signed by the controller (`Ever-Signature`).",
+        "required": [
+          "client_cert",
+          "ca_chain",
+          "bao_role",
+          "tailscale_auth_key",
+          "tailnet_endpoints",
+          "volume",
+          "egress_policy",
+          "release",
+          "mode",
+          "managed",
+          "gate_mode",
+          "gate",
+          "retention_days"
+        ],
+        "properties": {
+          "agent_pin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Controller: the runtime binary pin (IA §10.3)."
+          },
+          "bao_role": {
+            "type": "string",
+            "description": "Ever One: `instance-<id>` (certificate login at the secrets edge)."
+          },
+          "ca_chain": {
+            "type": "string",
+            "description": "Ever One: the chain."
+          },
+          "client_cert": {
+            "type": "string",
+            "description": "Ever One: the 7-day certificate, URI SAN `spiffe://one.ever.co/instance/<id>`."
+          },
+          "egress_policy": {
+            "description": "Controller: the signed allowlist document (agent and client sets)."
+          },
+          "fleet": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FleetEnrollment",
+                "description": "Controller: the Fleet node."
+              }
+            ]
+          },
+          "gate": {
+            "$ref": "#/components/schemas/GateSettings",
+            "description": "Controller: the `[gate]` table."
+          },
+          "gate_mode": {
+            "type": "string",
+            "description": "Controller: `buyer_approves`, `provider_decides` or `no_gate`."
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Controller: Q-T1 flag."
+          },
+          "mode": {
+            "type": "string",
+            "description": "Controller: `production`, `trial` or `eval`."
+          },
+          "release": {
+            "$ref": "#/components/schemas/ReleasePin",
+            "description": "Controller: the release."
+          },
+          "retention_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Controller: informational (Q8, 7–180).",
+            "minimum": 0
+          },
+          "tailnet_endpoints": {
+            "$ref": "#/components/schemas/TailnetEndpoints",
+            "description": "Both: the endpoints."
+          },
+          "tailscale_auth_key": {
+            "type": "string",
+            "description": "Ever One: single-use, 15 min, tags `tag:agent-instance` + `tag:ai-p-<tenant>` (secret)."
+          },
+          "telemetry": {
+            "description": "Controller: log and metric settings."
+          },
+          "volume": {
+            "$ref": "#/components/schemas/VolumeEncryption",
+            "description": "Ever One: the volume's encryption."
+          }
+        }
+      },
+      "EnrollmentRefused": {
+        "type": "object",
+        "description": "`401 {\"error\":\"enrollment_refused\",\"reason\":<code>}` — the only error body of enrollment\n(plus `429` with `Retry-After` for the rate limit).",
+        "required": [
+          "error",
+          "reason"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Always `enrollment_refused`."
+          },
+          "reason": {
+            "$ref": "#/components/schemas/RefusalReason",
+            "description": "Why."
+          }
+        }
+      },
+      "FleetEnrollment": {
+        "type": "object",
+        "description": "The Ever Works Fleet node enrolment.",
+        "required": [
+          "code",
+          "hub"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "The enrolment code."
+          },
+          "hub": {
+            "type": "string",
+            "description": "The hub."
+          }
+        }
+      },
+      "GateSettings": {
+        "type": "object",
+        "description": "The `[gate]` table (IA §2.3, §7.4; names per reconciliation I2).",
+        "properties": {
+          "deploy_consents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeployConsent"
+            },
+            "description": "Standing consents (automated + `no_gate` only)."
+          },
+          "deploy_envs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The environments the client enabled."
+          },
+          "production_deploy_approved": {
+            "type": "boolean",
+            "description": "The client enabled production deploys."
+          },
+          "trusted_action_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "`provider_decides` only; never `deploy.production`, `deploy.preview` or `pr.merge`."
+          },
+          "waiver_ref": {
+            "type": "string",
+            "description": "The waiver acceptance (audit tag)."
+          }
+        }
+      },
+      "GithubToken": {
+        "type": "object",
+        "description": "`200` for a GitHub token: repo-scoped, ≤ 1 h.",
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it expires."
+          },
+          "token": {
+            "type": "string",
+            "description": "The installation token."
+          }
+        }
+      },
+      "GithubTokenRequest": {
+        "type": "object",
+        "description": "`POST /v1/instance/github/token` (IA §5.1).",
+        "required": [
+          "repo",
+          "purpose"
+        ],
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "description": "`git` or `gh`."
+          },
+          "repo": {
+            "type": "string",
+            "description": "`owner/name`."
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The task that owns the repo."
+          }
+        }
+      },
+      "HostFacts": {
+        "type": "object",
+        "description": "What the runtime reports about the machine it runs on.",
+        "required": [
+          "provider_server_id",
+          "boot_id",
+          "backend",
+          "isolation",
+          "arch",
+          "vcpu",
+          "mem_mb",
+          "disk_gb",
+          "ts_hostname",
+          "agent_version",
+          "instance_proto_version"
+        ],
+        "properties": {
+          "agent_version": {
+            "type": "string",
+            "description": "The runtime binary's version."
+          },
+          "arch": {
+            "type": "string",
+            "description": "`x86_64`, `aarch64`."
+          },
+          "backend": {
+            "type": "string",
+            "description": "`k8s`, `hetzner`, `proxmox`, …"
+          },
+          "boot_id": {
+            "type": "string",
+            "description": "The kernel's boot id."
+          },
+          "disk_gb": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Disk, GB.",
+            "minimum": 0
+          },
+          "instance_proto_version": {
+            "type": "string",
+            "description": "The `instance-proto` version the runtime speaks."
+          },
+          "isolation": {
+            "type": "string",
+            "description": "`sandbox` or `vm`."
+          },
+          "mem_mb": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Memory, MB.",
+            "minimum": 0
+          },
+          "provider_server_id": {
+            "type": "string",
+            "description": "The backend's id (server id, VMID, pod UID)."
+          },
+          "ts_hostname": {
+            "type": "string",
+            "description": "`ag-<short10>`."
+          },
+          "vcpu": {
+            "type": "integer",
+            "format": "int32",
+            "description": "vCPU.",
+            "minimum": 0
+          }
+        }
+      },
+      "InstanceState": {
+        "type": "string",
+        "description": "An instance's activity state (IA §8, metering spec §4).",
+        "enum": [
+          "ready",
+          "working",
+          "waiting",
+          "paused",
+          "suspended",
+          "failed"
+        ]
+      },
+      "ItemNotAllowed": {
+        "type": "object",
+        "description": "`403 {\"error\":\"item_not_allowed\"}`: an item outside the release's `tools/mcp.toml`.",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "Always `item_not_allowed`."
+          }
+        }
+      },
+      "MeterAck": {
+        "type": "object",
+        "description": "`200` for a meter batch: what the runtime may delete from its spool.",
+        "required": [
+          "acked"
+        ],
+        "properties": {
+          "acked": {
+            "type": "object",
+            "description": "Per `boot_id`, the highest `seq` the controller persisted.",
+            "additionalProperties": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 0
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "rejected": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterRejection"
+            },
+            "description": "Events refused."
+          }
+        }
+      },
+      "MeterBatch": {
+        "type": "object",
+        "description": "`POST /v1/instance/meter-events`: at most 500 events and 512 KB per request.",
+        "required": [
+          "events"
+        ],
+        "properties": {
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeterEvent"
+            },
+            "description": "The events, in (`boot_id`, `seq`) order."
+          }
+        }
+      },
+      "MeterEvent": {
+        "type": "object",
+        "description": "One meter event (IA §9.1), the type the runtime emits and the controller ingests.",
+        "required": [
+          "schema",
+          "event_id",
+          "instance_id",
+          "boot_id",
+          "seq",
+          "kind",
+          "state",
+          "occurred_at",
+          "mono_ms",
+          "release",
+          "runtime"
+        ],
+        "properties": {
+          "boot_id": {
+            "type": "string",
+            "description": "New on every start of the runtime process."
+          },
+          "event_id": {
+            "type": "string",
+            "description": "ULID minted on the machine: the idempotency key."
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The instance."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/MeterKind",
+            "description": "`state_change` or `heartbeat`."
+          },
+          "mono_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Milliseconds since the process started (authoritative for durations).",
+            "minimum": 0
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The machine's wall clock (diagnostic only)."
+          },
+          "prev_state": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/InstanceState",
+                "description": "Required for `state_change`."
+              }
+            ]
+          },
+          "reason": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MeterReason",
+                "description": "Required into `waiting`, `paused`, `suspended`, `failed`."
+              }
+            ]
+          },
+          "release": {
+            "type": "string",
+            "description": "`juno-caldris@1.4.0`."
+          },
+          "runtime": {
+            "$ref": "#/components/schemas/RuntimeKind",
+            "description": "The adapter."
+          },
+          "schema": {
+            "type": "string",
+            "description": "Always `ever-tech.meter.v1`."
+          },
+          "seq": {
+            "type": "integer",
+            "format": "int64",
+            "description": "1, 2, 3 … per `boot_id`; never reused.",
+            "minimum": 0
+          },
+          "state": {
+            "$ref": "#/components/schemas/InstanceState",
+            "description": "The state after the event."
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Required when `state = working`."
+          }
+        }
+      },
+      "MeterKind": {
+        "type": "string",
+        "description": "`state_change` or `heartbeat`.",
+        "enum": [
+          "state_change",
+          "heartbeat"
+        ]
+      },
+      "MeterReason": {
+        "type": "string",
+        "description": "The meter reasons of IA §9.1 (metering spec §4.3).",
+        "enum": [
+          "task_started",
+          "task_resumed",
+          "task_done",
+          "client_reply",
+          "client_review",
+          "client_merge",
+          "operator_review",
+          "approval_pending",
+          "operator_takeover",
+          "ci_wait",
+          "provider_outage",
+          "rate_limited",
+          "budget_stop",
+          "client_pause",
+          "operator_pause",
+          "billing_suspend",
+          "upgrade",
+          "smoke_eval",
+          "recovery"
+        ]
+      },
+      "MeterRejection": {
+        "type": "object",
+        "description": "One rejected meter event (logged by the runtime, counted in the next health frame, never retried).",
+        "required": [
+          "event_id",
+          "reason"
+        ],
+        "properties": {
+          "event_id": {
+            "type": "string",
+            "description": "The event."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          }
+        }
+      },
+      "RefusalReason": {
+        "type": "string",
+        "description": "The reason codes of the one enrollment error (IA §3.3); the same set for `:rejoin`.",
+        "enum": [
+          "token_invalid",
+          "binding_mismatch",
+          "image_mismatch",
+          "instance_state",
+          "identity_unavailable"
+        ]
+      },
+      "ReleasePin": {
+        "type": "object",
+        "description": "The release the instance installs (IA §10.2).",
+        "required": [
+          "agent_slug",
+          "version",
+          "bundle_url",
+          "sha256",
+          "signature"
+        ],
+        "properties": {
+          "agent_slug": {
+            "type": "string",
+            "description": "`juno-caldris`."
+          },
+          "bundle_url": {
+            "type": "string",
+            "description": "Where the bundle is."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Its checksum."
+          },
+          "signature": {
+            "type": "string",
+            "description": "The registry's Ed25519 signature."
+          },
+          "version": {
+            "type": "string",
+            "description": "`1.4.0`."
+          }
+        }
+      },
+      "RuntimeKind": {
+        "type": "string",
+        "description": "The runtime adapters (Q-CP3).",
+        "enum": [
+          "claude-code",
+          "codex",
+          "openclaw",
+          "openhands",
+          "ever-zero"
+        ]
+      },
+      "SecretsLease": {
+        "type": "object",
+        "description": "`200` for a lease (≤ 1 h, renewed at 50 %, memory only on the machine).",
+        "required": [
+          "item",
+          "values",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the lease ends."
+          },
+          "item": {
+            "type": "string",
+            "description": "The item."
+          },
+          "values": {
+            "type": "object",
+            "description": "`<secret_name>: <value>` for each name in `tools/mcp.toml`.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SecretsLeaseRequest": {
+        "type": "object",
+        "description": "`POST /v1/instance/secrets/lease`: the controller's own items only (`mcp/<server>`); never the\ninference token (C8).",
+        "required": [
+          "item"
+        ],
+        "properties": {
+          "item": {
+            "type": "string",
+            "description": "`mcp/<server>`."
+          }
+        }
+      },
+      "TailnetEndpoints": {
+        "type": "object",
+        "description": "Endpoints on the tailnet.",
+        "required": [
+          "link_url",
+          "api_url",
+          "llm_url",
+          "bao_url"
+        ],
+        "properties": {
+          "api_url": {
+            "type": "string",
+            "description": "The controller's Runtime API base."
+          },
+          "bao_url": {
+            "type": "string",
+            "description": "Ever One's secrets edge."
+          },
+          "link_url": {
+            "type": "string",
+            "description": "The controller's link (`wss://…/v1/instance/link`)."
+          },
+          "llm_url": {
+            "type": "string",
+            "description": "Ever One's inference gateway."
+          }
+        }
+      },
+      "UploadGrant": {
+        "type": "object",
+        "description": "`200` for an upload: a single-use presigned URL.",
+        "required": [
+          "upload_id",
+          "url",
+          "method",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the URL expires."
+          },
+          "headers": {
+            "type": "object",
+            "description": "Headers the upload must send.",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "method": {
+            "type": "string",
+            "description": "`PUT`."
+          },
+          "upload_id": {
+            "type": "string",
+            "description": "The upload (the reference diary records and session events carry)."
+          },
+          "url": {
+            "type": "string",
+            "description": "Where to send it."
+          }
+        }
+      },
+      "UploadRequest": {
+        "type": "object",
+        "description": "`POST /v1/instance/uploads`: a presigned URL for one object (the VM never holds bucket\ncredentials).",
+        "required": [
+          "kind",
+          "content_type",
+          "bytes",
+          "sha256"
+        ],
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Its size.",
+            "minimum": 0
+          },
+          "content_type": {
+            "type": "string",
+            "description": "The object's media type."
+          },
+          "kind": {
+            "type": "string",
+            "description": "`transcript`, `recording`, `screenshot` or `diary_attachment`."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Its checksum."
+          },
+          "task_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The task it belongs to."
+          }
+        }
+      },
+      "VolumeEncryption": {
+        "type": "object",
+        "description": "The data volume's encryption.",
+        "required": [
+          "encryption"
+        ],
+        "properties": {
+          "device_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the guest sees the device."
+          },
+          "encryption": {
+            "type": "string",
+            "description": "`luks` (VM guests: the root `unlock` step runs) or `csi` (`sandbox` pods: nothing to unlock)."
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "enrollment"
+    },
+    {
+      "name": "identity"
+    },
+    {
+      "name": "link"
+    },
+    {
+      "name": "metering"
+    },
+    {
+      "name": "uploads"
+    },
+    {
+      "name": "secrets"
+    }
+  ]
+}

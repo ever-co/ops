@@ -1,0 +1,32 @@
+/* SPDX-License-Identifier: Apache-2.0 */
+/* @ever-ops/ui component layer (ui-kit-spec §1). Apps import it after Tailwind and the tokens:
+ *   @import "tailwindcss"; @import "@ever-ops/tokens/tokens.css"; @import "@ever-ops/tokens/tailwind.css";
+ *   @import "@ever-ops/ui/styles.css"; @source "<path to>/packages/kit/ui/src";
+ * Only utilities that Tailwind cannot express as one class live here. No raw colours: tokens only. */
+
+/* The visible focus ring (--focus-ring). The transparent outline keeps a ring in forced-colours mode. */
+@utility focus-ring {
+  &:focus-visible {
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    box-shadow: var(--focus-ring);
+  }
+}
+
+/* Numbers that line up (hours, rates). */
+@utility nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The Ever figure of the logo turns once in 9 s, like on every Ever site, and stands still when the
+ * person asks for less motion (docs/brand/ever-logo-lockup.md). */
+@utility ever-turn {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ever-turn 9s linear infinite;
+  }
+}
+@keyframes ever-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}

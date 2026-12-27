@@ -1,0 +1,46 @@
+# SPDX-License-Identifier: Apache-2.0
+# The self-host smoke (testing-strategy §3.2 `selfhost-smoke`, §6.6): builds the all-in-one image and boots it
+# with Postgres 17 + Mailpit through the one compose path, then signs in by magic link and checks the build
+# marker (tools/selfhost-smoke.sh). Blocks the release tag; runs on PRs touching what it boots.
+name: selfhost-smoke
+
+on:
+  pull_request:
+    paths:
+      - "deploy/**"
+      - "tools/selfhost-smoke.sh"
+      - "crates/**"
+      - "apps/**"
+      - "packages/**"
+      - "Cargo.lock"
+      - "pnpm-lock.yaml"
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: selfhost-smoke-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  selfhost-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - name: Boot the all-in-one image with Postgres and sign in
+        env:
+          EVER_OPS_IMAGE: ever-ops-allinone:smoke
+        run: |
+          export EVER_OPS_BUILD_SHA="${GITHUB_SHA::7}"
+          tools/selfhost-smoke.sh

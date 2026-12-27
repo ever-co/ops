@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-domain-engagements"
+description = "Engagements: one customer org with one provider; gate mode, deploy permissions, retention."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+ever-ops-auth.workspace = true
+ever-ops-db.workspace = true
+ever-ops-evernow-api.workspace = true
+ever-ops-notifier-api.workspace = true
+ever-ops-domain-catalog.workspace = true
+ever-ops-domain-instances.workspace = true
+ever-one-instance-proto.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sqlx.workspace = true
+thiserror.workspace = true
+time.workspace = true
+tracing.workspace = true
+utoipa.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: Apache-2.0
+# Ever Ops CI (testing-strategy §3.2). `ci-complete` is the only required check: it fails unless
+# every job below succeeded — a skipped or cancelled job is not a pass.
+name: ci
+
+on:
+  push:
+    branches: [develop, stage, main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # No debug info in dev / test builds: the workspace's test binaries with full debug info outgrew the hosted
+  # runner (the gates job was killed mid-build, logs lost); line numbers in a CI panic are not worth that.
+  CARGO_PROFILE_DEV_DEBUG: "0"
+
+jobs:
+  gates:
+    name: gates (preflight on real Postgres 17)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        # A container port without a mapping: Docker picks a free host port (no collisions).
+        ports: ["5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - name: Free runner disk (preinstalled SDKs the gates never use)
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Point the test database URL at the port Docker bound
+        run: |
+          port='${{ job.services.postgres.ports['5432'] }}'
+          if [ -z "$port" ]; then echo "::error::postgres reported no mapped port"; exit 1; fi
+          echo "EVER_OPS_TEST_DATABASE_URL=postgres://postgres:postgres@localhost:$port/postgres" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # rust-toolchain.toml pins the release; `rustup show` installs exactly that one.
+      - name: Rust toolchain (pinned)
+        run: rustup show active-toolchain || rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - uses: pnpm/action-setup@v4
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deny
+      - name: Preflight
+        run: tools/preflight.sh
+
+  licence:
+    name: licence (Apache-2.0, SPDX headers)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - name: LICENSE, NOTICE, SPDX headers (with the known-bad control)
+        run: node tools/check-spdx.mjs --self-test
+
+  a11y:
+    name: a11y (axe on the gallery and the apps, both themes) + gallery screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - uses: pnpm/action-setup@v4
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Build the gallery and both apps
+        run: pnpm exec turbo run build --filter=@ever-ops/ui-gallery --filter=@ever-ops/web --filter=@ever-ops/admin
+      - name: Chromium for Playwright
+        run: pnpm exec playwright install --with-deps chromium
+      # The known-bad control first (axe must flag tools/fixtures/a11y/bad.html), then every route in
+      # dark (no choice, OS set to light) and light (cookie), the toggle end to end, 375 px screenshots.
+      - name: axe, both themes (with the known-bad control)
+        run: node tools/check-a11y.mjs --self-test --screenshots gallery-screenshots
+      - name: Gallery screenshots (for review, both themes, 375 px)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gallery-screenshots
+          path: gallery-screenshots
+          retention-days: 30
+          if-no-files-found: ignore
+
+  ci-complete:
+    name: ci-complete
+    if: always()
+    needs: [gates, licence, a11y]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26.12.1
+      - name: Every expected job succeeded
+        env:
+          NEEDS_JSON: ${{ toJSON(needs) }}
+        run: |
+          node tools/ci-complete.mjs --self-test
+          node tools/ci-complete.mjs gates licence a11y

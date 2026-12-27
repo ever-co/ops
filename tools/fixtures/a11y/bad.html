@@ -1,0 +1,20 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Known-bad control for tools/check-a11y.mjs: axe MUST report serious/critical violations here
+     (a button without a name, an image without alt, low-contrast text, a colour-only badge with an
+     unnamed link). If the checker sees none, the checker is broken and the gate fails. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>a11y control</title>
+  </head>
+  <body style="background: #ffffff">
+    <main>
+      <h1>Control</h1>
+      <button><svg viewBox="0 0 10 10"><path d="M0 0h10v10H0z" /></svg></button>
+      <img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" />
+      <p style="color: #cccccc">Low-contrast price text: $29 per operated agent-hour</p>
+      <a href="/x"><span style="display:inline-block;width:12px;height:12px;background:#c4221b"></span></a>
+    </main>
+  </body>
+</html>

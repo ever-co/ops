@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-core"
+description = "Ever Ops T0 core: principal, ids, money, roles, disclosure and env-only configuration (EVER_OPS_ prefix)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+serde.workspace = true
+thiserror.workspace = true
+uuid.workspace = true
+url.workspace = true
+
+[lints]
+workspace = true

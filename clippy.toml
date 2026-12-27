@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# Unbounded channels are banned: a slow consumer must apply back-pressure, never grow memory without limit.
+disallowed-methods = [
+  { path = "tokio::sync::mpsc::unbounded_channel", reason = "use a bounded channel (back-pressure, no unbounded memory growth)" },
+]

@@ -1,0 +1,37 @@
+# Vendored from ever-co/one @ platform-api-v1.0.0 — see ../VENDORED.md.
+# Only this manifest differs from the tag: workspace-inherited keys are written out.
+[package]
+name = "ever-one-platform-fake"
+description = "platform-fake (spec 014): the Ever platform API (Provisioner v1 + Inference control v1) in memory, for consumers' tests. A test double, never a service."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/ever-co/one"
+authors = ["Ever"]
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "ever-one-platform-fake"
+path = "src/main.rs"
+
+[dependencies]
+ever-one-platform-api = { workspace = true, features = ["axum"] }
+ever-one-instance-proto = { workspace = true }
+axum = { workspace = true }
+clap = { workspace = true }
+rcgen = { workspace = true }
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+time = { workspace = true }
+tokio = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+ulid = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+# Known-bad fixture for tools/check-crate-tiers.mjs --self-test (never built): an Ever Ops binary crate
+# that depends on the upstream test double as a normal dependency.
+[workspace]
+members = [
+  "crates/api",
+  "vendor/up/platform-fake",
+]

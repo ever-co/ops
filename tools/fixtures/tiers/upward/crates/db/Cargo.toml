@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-db"
+version = "0.0.0"
+
+[dependencies]

@@ -1,0 +1,11 @@
+{
+  "buyer": "01M67GCNYG91CFC68S7X0JFTWB",
+  "charged_minor": 6300,
+  "currency": "USD",
+  "movement_key": "money.refund_committed|auction:bid:k831968000x10:capture:01M67GCPR4EBWDRQSHCZ78X7E5:buyer-cancel-refund",
+  "outcome": "cancelled",
+  "schema_version": 2,
+  "seller": "cagent914253000x2",
+  "slot": "01M67GCPR4EBWDRQSHCZ78X7E5",
+  "slot_id": "01M67GCPR4EBWDRQSHCZ78X7E5"
+}

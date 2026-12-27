@@ -1,0 +1,35 @@
+# Vendored from ever-co/one @ platform-api-v1.0.0 — see ../VENDORED.md.
+# Only this manifest differs from the tag: workspace-inherited keys are written out (Ever Ops's
+# workspace is not Ever One's) and dependencies resolve through Ever Ops's [workspace.dependencies].
+[package]
+name = "ever-one-platform-api"
+description = "The Ever platform API contract (spec 014): Provisioner API v1 and Inference control API v1 wire types, tenants / quotas / target policy, the problem set, caller identity, the target-policy engine and the OpenAPI documents."
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+license = "Apache-2.0"
+repository = "https://github.com/ever-co/one"
+authors = ["Ever"]
+publish = false
+
+[lints]
+workspace = true
+
+[features]
+# Server-side helpers (problem responses, extractors) for the service and the fake. Callers
+# (the client crate, Ever Ops) do not need axum.
+axum = ["dep:axum"]
+
+[dependencies]
+axum = { workspace = true, optional = true }
+hex = { workspace = true }
+rust_decimal = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+sha2 = { workspace = true }
+time = { workspace = true }
+ulid = { workspace = true }
+utoipa = { workspace = true }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

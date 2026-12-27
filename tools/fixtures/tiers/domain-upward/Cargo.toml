@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: Apache-2.0
+# Known-bad fixture: a domain crate (T3) reaching the plugin host (T4).
+[workspace]
+members = [
+  "crates/domain/x",
+  "crates/plugin-host",
+]

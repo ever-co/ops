@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-platform-api"
+description = "Ever Ops T1 platform contract: Ever One's Provisioner / Runtime / Inference APIs as Ever Ops sees them (CO-05)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+ever-one-platform-api.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

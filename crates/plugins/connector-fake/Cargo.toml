@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-plugin-connector-fake"
+description = "Ever Ops T5 test double: the buyer's tools (Linear only) over HTTP — OAuth, the API calls the gateway makes, recorded calls, and signed webhooks sent on command (`connector-fake`). Never a service."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+axum.workspace = true
+hex.workspace = true
+hmac.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+time.workspace = true
+tokio.workspace = true
+url.workspace = true
+
+[[bin]]
+name = "connector-fake"
+path = "src/bin/connector-fake.rs"
+
+[lints]
+workspace = true

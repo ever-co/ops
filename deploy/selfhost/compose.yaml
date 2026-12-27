@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: Apache-2.0
+# Ever Ops self-host — the ONE compose path (deployment-spec §11, §12):
+#
+#   cp deploy/selfhost/.env.example deploy/selfhost/.env   # then edit it
+#   docker compose -f deploy/selfhost/compose.yaml up       # all-in-one image + Postgres 17
+#
+# Profiles: `dev` adds Mailpit (catches sign-in mail at http://127.0.0.1:8025), `valkey` adds Valkey
+# (optional — the in-process fallback serves one instance). The nightly pg_dump sidecar writes to
+# ./backups; keep that directory on storage you back up. Ever Ops alone runs operations only (no money
+# in Ever Ops); pointing EVER_OPS_EVER_NOW_* at hosted or self-hosted Ever Now adds selling.
+name: ever-ops
+
+x-db-urls: &db-urls
+  EVER_OPS_DATABASE_URL: postgres://ever_ops_app:${EVER_OPS_DB_APP_PASSWORD:?set EVER_OPS_DB_APP_PASSWORD in .env}@postgres:5432/ever_ops
+  EVER_OPS_WORKER_DATABASE_URL: postgres://ever_ops_worker:${EVER_OPS_DB_WORKER_PASSWORD:?set EVER_OPS_DB_WORKER_PASSWORD in .env}@postgres:5432/ever_ops
+  EVER_OPS_MIGRATE_DATABASE_URL: postgres://ever_ops_owner:${EVER_OPS_DB_OWNER_PASSWORD:?set EVER_OPS_DB_OWNER_PASSWORD in .env}@postgres:5432/ever_ops
+
+services:
+  postgres:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${EVER_OPS_POSTGRES_SUPERUSER_PASSWORD:?set EVER_OPS_POSTGRES_SUPERUSER_PASSWORD in .env}
+      EVER_OPS_DB_OWNER_PASSWORD: ${EVER_OPS_DB_OWNER_PASSWORD}
+      EVER_OPS_DB_APP_PASSWORD: ${EVER_OPS_DB_APP_PASSWORD}
+      EVER_OPS_DB_WORKER_PASSWORD: ${EVER_OPS_DB_WORKER_PASSWORD}
+      EVER_OPS_DB_RO_PASSWORD: ${EVER_OPS_DB_RO_PASSWORD:?set EVER_OPS_DB_RO_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ever_ops"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  ever-ops:
+    image: ${EVER_OPS_IMAGE:-ghcr.io/ever-co/ever-ops:latest}
+    build:
+      context: ../..
+      dockerfile: deploy/docker/allinone/Dockerfile
+      args:
+        EVER_OPS_BUILD_SHA: ${EVER_OPS_BUILD_SHA:-dev}
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      <<: *db-urls
+      EVER_OPS_MODE: selfhost
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${EVER_OPS_WEB_PUBLISH:-3000}:3000"
+      - "${EVER_OPS_ADMIN_PUBLISH:-3001}:3001"
+    volumes:
+      - data:/var/lib/ever-ops
+
+  backup:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      PGPASSWORD: ${EVER_OPS_DB_OWNER_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          pg_dump -h postgres -U ever_ops_owner -d ever_ops -Fc -f /backups/ever_ops-$$(date -u +%Y%m%dT%H%M%SZ).dump \
+            && echo "backup written" || echo "backup FAILED" >&2
+          sleep 86400
+        done
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    profiles: ["dev"]
+    ports:
+      - "127.0.0.1:${EVER_OPS_MAILPIT_PUBLISH:-8025}:8025"
+
+  valkey:
+    image: valkey/valkey:8
+    profiles: ["valkey"]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  data:

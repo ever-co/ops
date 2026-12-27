@@ -1,0 +1,15 @@
+{
+  "buyer": "01M67GCNYG91CFC68S7X0JFTWB",
+  "charged_minor": 6300,
+  "currency": "USD",
+  "escrow": true,
+  "refusal_closes": "2026-10-31T01:55:20.044476Z",
+  "sale": "bid:k44484300x7:capture",
+  "schema_version": 2,
+  "seller": "cteam914245000x1",
+  "slot": {
+    "end": "2026-10-30T22:25:20.251263Z",
+    "start": "2026-10-30T21:25:20.251263Z"
+  },
+  "slot_id": "01M67GCNZTJFHM4KGQ4H106ZWX"
+}

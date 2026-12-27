@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-plugin-platform-fake"
+description = "Ever Ops T5 plugin: an in-memory stand-in for Ever One's Provisioner API (CI, local stack, self-host smoke)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+ever-ops-platform-api.workspace = true
+ever-ops-plugin-api.workspace = true
+serde_json.workspace = true
+time.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tokio.workspace = true
+
+[lints]
+workspace = true

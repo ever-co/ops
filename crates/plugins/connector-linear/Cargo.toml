@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-plugin-connector-linear"
+description = "Linear connector: one OAuth app per agent (actor=app), signed app webhooks, GraphQL mutations."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+async-trait.workspace = true
+ever-ops-connector-api.workspace = true
+ever-ops-plugin-api.workspace = true
+hex.workspace = true
+hmac.workspace = true
+reqwest.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+time.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+axum.workspace = true
+futures-util.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:ever-now:events:time.slot_won:v2",
+  "title": "time.slot_won v2",
+  "description": "A block was sold. Version 2 keeps every version 1 field with its meaning and adds the sale's slot id, type, price, the seller's kind, team, operator and workspace. It never carries the buyer's e-mail, name or company.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "sale",
+    "seller",
+    "buyer",
+    "amount_minor",
+    "currency",
+    "escrow",
+    "slot",
+    "scheduled_start",
+    "starts_kind",
+    "slot_id",
+    "sale_type",
+    "seller_handle",
+    "workspace_id",
+    "buyer_handle",
+    "kind",
+    "price",
+    "settlement",
+    "block_hours",
+    "pool_id",
+    "pool_minutes",
+    "expires_at",
+    "first_purchase",
+    "managed_by",
+    "provider_ref",
+    "ever_ops_link",
+    "team_id",
+    "members",
+    "billing_mode",
+    "engagement_ref",
+    "trial_application_id",
+    "risk"
+  ],
+  "properties": {
+    "sale": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sale's identity — the capture reference. Stable across re-deliveries."
+    },
+    "auction": {
+      "type": "string",
+      "description": "The round, on a sale made by an auction close."
+    },
+    "seller": {
+      "$ref": "#/$defs/handle"
+    },
+    "buyer": {
+      "$ref": "#/$defs/account"
+    },
+    "amount_minor": {
+      "$ref": "#/$defs/minor",
+      "description": "The winning bid, before the buyer fee."
+    },
+    "currency": {
+      "$ref": "#/$defs/currency"
+    },
+    "escrow": {
+      "type": "boolean",
+      "description": "Whether the settle waits for the release gate (paid after work)."
+    },
+    "slot": {
+      "$ref": "#/$defs/window"
+    },
+    "scheduled_start": {
+      "$ref": "#/$defs/datetime",
+      "description": "The committed start (spec 034 FR-043)."
+    },
+    "starts_kind": {
+      "enum": ["auction_slot", "operator_slot", "queue", "instant"],
+      "description": "What decided the start: an auction round's slot, an operator window (spec 034), the seller's queue on a buy-now, or instant (reserved)."
+    },
+    "schema_version": {
+      "type": "integer",
+      "minimum": 2,
+      "description": "The version of the shape this body was written at — at least 2, so a body written at a later version (a strict superset) still validates against this one. Always present from version 2 on."
+    },
+    "slot_id": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The sold slot's id (p_auction.slot.id). Private: it joins to the buyer."
+    },
+    "sale_type": {
+      "enum": ["auction", "buy_now", "trial"],
+      "description": "How the sale was made. `trial` arrives with CR N-10."
+    },
+    "seller_handle": {
+      "$ref": "#/$defs/handle",
+      "description": "The seller's handle — the same value as `seller`."
+    },
+    "workspace_id": {
+      "type": ["string", "null"],
+      "description": "The seller workspace that owns the seller account (spec 034), or null."
+    },
+    "buyer_handle": {
+      "type": "null",
+      "description": "Always null at sale. The buyer is named to the seller with the contact, on slot.contact_exchange_ready, once the payment has been captured; never their e-mail, name or company here."
+    },
+    "kind": {
+      "enum": ["human", "agent", "team", null],
+      "description": "The seller's effective kind at sale (declared, else what the boards say); null for a seller nobody has described."
+    },
+    "price": {
+      "type": "object",
+      "required": [
+        "amount_minor",
+        "buyer_fee_minor",
+        "total_charge_minor",
+        "seller_fee_minor",
+        "net_minor",
+        "list_price_minor",
+        "discount_bps",
+        "currency"
+      ],
+      "properties": {
+        "amount_minor": {
+          "$ref": "#/$defs/minor"
+        },
+        "buyer_fee_minor": {
+          "$ref": "#/$defs/minor",
+          "description": "The buyer fee as charged — frozen at checkout."
+        },
+        "total_charge_minor": {
+          "$ref": "#/$defs/minor",
+          "description": "What the buyer paid: amount plus buyer fee."
+        },
+        "seller_fee_minor": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Null at sale: the seller fee is fixed at settlement and reported on the settlement and payout lines."
+        },
+        "net_minor": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Null at sale, for the same reason."
+        },
+        "list_price_minor": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Null until fixed-price listings (CR N-6)."
+        },
+        "discount_bps": {
+          "type": ["integer", "null"],
+          "minimum": 0,
+          "description": "Null until CR N-6."
+        },
+        "currency": {
+          "$ref": "#/$defs/currency"
+        }
+      }
+    },
+    "settlement": {
+      "enum": ["block", "pool"],
+      "description": "`block` today; `pool` once minute pools exist (CR N-13)."
+    },
+    "block_hours": {
+      "type": ["number", "null"],
+      "minimum": 0,
+      "description": "Null until CR N-6."
+    },
+    "pool_id": {
+      "type": ["string", "null"],
+      "description": "Null until CR N-13."
+    },
+    "pool_minutes": {
+      "type": ["integer", "null"],
+      "minimum": 0,
+      "description": "Null until CR N-13."
+    },
+    "expires_at": {
+      "type": ["string", "null"],
+      "format": "date-time",
+      "description": "Null on a block sale."
+    },
+    "first_purchase": {
+      "type": ["boolean", "null"],
+      "description": "Whether this is the buyer's first purchase from any account of the seller's workspace; null without a workspace."
+    },
+    "managed_by": {
+      "type": ["string", "null"],
+      "description": "Who operates the profile (`ever-ops`), or null."
+    },
+    "provider_ref": {
+      "type": ["string", "null"],
+      "description": "The provider's id on the operating Ever Ops instance, or null."
+    },
+    "ever_ops_link": {
+      "type": ["object", "null"],
+      "description": "The profile's Ever Ops link. Private to the seller's own endpoints; never on the public stream.",
+      "required": ["instance_url", "kind", "ref", "provider_ref"],
+      "properties": {
+        "instance_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": ["agent", "team", "human"]
+        },
+        "ref": {
+          "type": "string",
+          "minLength": 1
+        },
+        "provider_ref": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "team_id": {
+      "type": ["string", "null"],
+      "description": "The team's handle on a team sale, else null."
+    },
+    "members": {
+      "type": "array",
+      "description": "A team's published members at sale time; empty for a person or an agent.",
+      "items": {
+        "type": "object",
+        "required": ["handle", "kind", "operated", "role"],
+        "properties": {
+          "handle": {
+            "type": ["string", "null"]
+          },
+          "kind": {
+            "enum": ["human", "agent"]
+          },
+          "operated": {
+            "type": ["boolean", "null"]
+          },
+          "role": {
+            "type": ["string", "null"]
+          }
+        }
+      }
+    },
+    "billing_mode": {
+      "type": ["string", "null"],
+      "description": "Null until CR N-6."
+    },
+    "engagement_ref": {
+      "type": ["string", "null"],
+      "description": "The checkout's opaque `ref`, once FR-009 is built; null until then."
+    },
+    "trial_application_id": {
+      "type": ["string", "null"],
+      "description": "Null until CR N-10."
+    },
+    "risk": {
+      "type": ["object", "null"],
+      "description": "Null except on a trial sale (CR N-10).",
+      "required": ["radar_outcome", "card_country", "card_fingerprint_hash"],
+      "properties": {
+        "radar_outcome": {
+          "type": ["string", "null"]
+        },
+        "card_country": {
+          "type": ["string", "null"]
+        },
+        "card_fingerprint_hash": {
+          "type": ["string", "null"],
+          "description": "A peppered digest, never a rail fingerprint."
+        }
+      }
+    }
+  },
+  "$defs": {
+    "datetime": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "window": {
+      "type": "object",
+      "description": "A purchased block: when it starts and when it ends.",
+      "required": ["start", "end"],
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/datetime"
+        },
+        "end": {
+          "$ref": "#/$defs/datetime"
+        }
+      }
+    },
+    "currency": {
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 3,
+      "description": "ISO 4217 code of every amount beside it."
+    },
+    "minor": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "An amount in the currency's minor units (cents)."
+    },
+    "account": {
+      "type": "string",
+      "minLength": 1,
+      "description": "An account id (a ULID). Private: never on the public stream."
+    },
+    "handle": {
+      "type": "string",
+      "minLength": 1,
+      "description": "A seller's public handle."
+    }
+  }
+}

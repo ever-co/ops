@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: Apache-2.0
+[package]
+name = "ever-ops-integration-tests"
+description = "Ever Ops cross-crate proofs against real Postgres: tenancy isolation (T6/T10 skeletons) with its RLS-off control, sign-in, migrations."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+anyhow.workspace = true
+async-trait.workspace = true
+axum.workspace = true
+base64.workspace = true
+ever-ops-api.workspace = true
+ever-ops-auth.workspace = true
+ever-ops-evernow-api.workspace = true
+ever-ops-connector-api.workspace = true
+ever-ops-core.workspace = true
+ever-ops-db.workspace = true
+ever-ops-gateway.workspace = true
+ever-ops-domain-catalog.workspace = true
+ever-ops-domain-engagements.workspace = true
+ever-ops-domain-gateway.workspace = true
+ever-ops-domain-identities.workspace = true
+ever-ops-domain-instances.workspace = true
+ever-ops-domain-providers.workspace = true
+ever-ops-notifier-api.workspace = true
+ever-ops-plugin-evernow.workspace = true
+ever-ops-plugin-evernow-fake.workspace = true
+ever-ops-plugin-connector-fake.workspace = true
+ever-ops-plugin-connector-linear.workspace = true
+ever-ops-plugin-host.workspace = true
+ever-ops-plugin-platform-ever-one.workspace = true
+ever-ops-plugin-platform-fake.workspace = true
+ever-ops-plugin-webhooks.workspace = true
+ever-ops-platform-api.workspace = true
+ever-ops-worker.workspace = true
+futures-util.workspace = true
+ever-one-platform-api.workspace = true
+ever-one-platform-client.workspace = true
+ever-one-platform-fake.workspace = true
+ever-ops-test-utils.workspace = true
+hex.workspace = true
+jsonschema.workspace = true
+rcgen.workspace = true
+reqwest.workspace = true
+ring.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+time.workspace = true
+tokio.workspace = true
+tower.workspace = true
+url.workspace = true
+uuid.workspace = true
+
+[lints]
+workspace = true

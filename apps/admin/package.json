@@ -1,0 +1,33 @@
+{
+  "name": "@ever-ops/admin",
+  "version": "0.1.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "description": "ops-admin.ever.co \u2014 Ever Ops staff admin (own origin, noindex).",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "node serve.mjs",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "@ever-ops/api-client": "workspace:*",
+    "@ever-ops/messages": "workspace:*",
+    "@ever-ops/serve": "workspace:*",
+    "@ever-ops/tokens": "workspace:*",
+    "@ever-ops/ui": "workspace:*",
+    "@sentry/browser": "11.29.0",
+    "@solidjs/meta": "0.29.8",
+    "@solidjs/router": "1.0.3",
+    "@solidjs/start": "2.2.5",
+    "solid-js": "1.9.21"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "26.6.12",
+    "tailwindcss": "4.3.5",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

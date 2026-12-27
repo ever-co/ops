@@ -1,0 +1,5 @@
+# SPDX-License-Identifier: Apache-2.0
+# node tools/check-remarked.mjs --self-test
+node tools/check-lazy.mjs --self-test
+node tools/check-chained.mjs && node tools/check-good.mjs --self-test
+node tools/check-commented.mjs --self-test

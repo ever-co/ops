@@ -1,0 +1,34 @@
+{
+  "format": "ever-agents.registry/1",
+  "provider": "sample-agency",
+  "provider_label": "Sample Agents",
+  "source": "Test fixture: the agent-template example agent (kit-v0.1.0) as a stage release candidate",
+  "agents": [
+    {
+      "slug": "jolt-crane",
+      "name": "Jolt Crane",
+      "title": "Virtual Senior Full Stack Engineer",
+      "tier": "senior",
+      "specialization": "full-stack",
+      "mode": "operated",
+      "featured": true,
+      "order": 2,
+      "repo": "sample-agency/agent-jolt-crane",
+      "visibility": "private",
+      "release": {
+        "version": "0.1.0-rc.1",
+        "tag": "v0.1.0-rc.1",
+        "channel": "stage",
+        "git_sha": "d4e49a587aca6a4817073ec4d994dea31ce507ce",
+        "release_url": "https://github.com/ever-works/agent-template/releases/tag/kit-v0.1.0"
+      },
+      "manifest": {
+        "lock": "manifests/jolt-crane/agent.lock.json",
+        "lock_sha256": "57ea88df738cc672ca61b8aa5d7e15e483d2d24ccc2ccb0e7563abb642b05035",
+        "manifest_sha256": "f68f96e6e234a0fecdfdd92d4ed8d279d80e959425a0368d6ea82f6a3dbdb3ab"
+      },
+      "operators": { "lead": "rhea.s", "certified": ["rhea.s"] },
+      "evals": { "tasks": 2, "safety": 0, "smoke": 1, "runtimes": ["claude-code", "codex"], "adapter": "recorded" }
+    }
+  ]
+}

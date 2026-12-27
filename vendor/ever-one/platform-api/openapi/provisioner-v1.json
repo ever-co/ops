@@ -1,0 +1,5450 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Ever One Provisioner API",
+    "description": "Machines for callers' instances on pluggable targets chosen by per-tenant target policy (provisioning spec §2A.3; spec 014). mTLS with a caller certificate; every mutating request carries an Idempotency-Key; errors are application/problem+json.",
+    "contact": {
+      "name": "Ever"
+    },
+    "license": {
+      "name": "Apache-2.0"
+    },
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/batches": {
+      "post": {
+        "tags": [
+          "batches"
+        ],
+        "operationId": "create_batch",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "batches"
+        ],
+        "operationId": "get_batch",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/capacity": {
+      "get": {
+        "tags": [
+          "placement"
+        ],
+        "operationId": "capacity",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "mode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "residency",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "size_class",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "backend",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "isolation",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CapacityResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem (422 policy_denied with the reason)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/cost-report": {
+      "get": {
+        "tags": [
+          "costs"
+        ],
+        "operationId": "cost_report",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CostReportRow"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/events": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "events",
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "wait",
+            "in": "query",
+            "description": "Long-poll seconds, at most 30",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exports/{export_id}": {
+      "get": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "get_export",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exports/{export_id}:complete": {
+      "post": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "complete_export",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Verification runs; `export.verified` or `export.failed` follows",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/exports/{export_id}:handover": {
+      "post": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "handover_export",
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/images": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "operationId": "images",
+        "parameters": [
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ImageView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instances/{instance_id}/exports": {
+      "get": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "list_exports",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExportView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instances/{instance_id}/legal-hold": {
+      "put": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "legal_hold",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalHoldRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegalHoldView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/instances/{instance_id}:wipe": {
+      "post": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "wipe_instance",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WipeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem (423 legal_hold, second_approval_required)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/jobs/{pjob_id}": {
+      "get": {
+        "tags": [
+          "events"
+        ],
+        "operationId": "get_job",
+        "parameters": [
+          {
+            "name": "pjob_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "list_machines",
+        "parameters": [
+          {
+            "name": "instance_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tenant_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "label",
+            "in": "query",
+            "description": "`<key>:<value>`",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachinePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "create_machine",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem: 422 invalid_request / policy_denied, 429 quota_exceeded (tenant, target, global), 501 not_implemented, 503 capacity_unavailable",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}": {
+      "get": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "get_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}/egress": {
+      "put": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "put_egress",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EgressUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}/exports": {
+      "post": {
+        "tags": [
+          "exports"
+        ],
+        "operationId": "create_export",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportCreated"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:cutover": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "cutover",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Confirm the new machine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:destroy": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "destroy_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DestroyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Archive (verified export, two approvals in prod) or destroy_now",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:hibernate": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "hibernate_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HibernateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "VM backends: delete the server, keep the volume (423 without a verified export); Kubernetes: stop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:issue-identity": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "issue_identity",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueIdentityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Called by the caller's enroll handler after it consumed the token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityMaterial"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:quarantine": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "quarantine_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "The isolate kill switch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:rejoin": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "rejoin_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejoinRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Deliver a fresh enrollment token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:renew-identity": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "renew_identity",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RenewIdentityRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertBundle"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:resize": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "resize_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResizeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Size class or volume growth",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:resume": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "resume_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Start, or recreate a hibernated machine (new machine id)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:revoke": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "revoke_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "The identity-level kill switch",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:rotate-identity": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "rotate_identity",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReasonRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RotateIdentityResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:snapshot": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "snapshot_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SnapshotRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "A provider snapshot (root or forensic)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:start": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "start_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {}
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Power on a stopped machine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:stop": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "stop_machine",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StopRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Power off after the caller drained the runtime",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/machines/{machine_id}:upgrade-image": {
+      "post": {
+        "tags": [
+          "machines"
+        ],
+        "operationId": "upgrade_image",
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpgradeImageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Blue/green image move",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAccepted"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runtime-releases": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "operationId": "runtime_releases",
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RuntimeRelease"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/clients/{client_id}/target-policy": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "operationId": "get_client_target_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "operationId": "put_client_target_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "client_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "A client policy only narrows the tenant's",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/cost-statements": {
+      "get": {
+        "tags": [
+          "costs"
+        ],
+        "operationId": "cost_statement",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "description": "`YYYY-MM`",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The only Ever One document a caller books (I7)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CostStatement"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/quota": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "operationId": "get_tenant_quota",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantQuotaView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem (404 for a tenant this caller never created)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "operationId": "put_tenant_quota",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "description": "The caller's tenant id (caller-scoped)",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TenantQuota"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created or replaced; missing fields take the installation's defaults",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TenantQuotaView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/target-policy": {
+      "get": {
+        "tags": [
+          "tenants"
+        ],
+        "operationId": "get_target_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "tenants"
+        ],
+        "operationId": "put_target_policy",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Caller-Subject",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetPolicy"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Versioned; a body `version` is a compare-and-set precondition",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetPolicyView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/targets": {
+      "get": {
+        "tags": [
+          "targets"
+        ],
+        "operationId": "list_targets",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Platform targets that admit the tenant, and its own",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TargetView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/targets/{target_id}": {
+      "put": {
+        "tags": [
+          "targets"
+        ],
+        "operationId": "put_target",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TargetSpec"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "A tenant-owned target; credentials are write-only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/targets/{target_id}:disable": {
+      "post": {
+        "tags": [
+          "targets"
+        ],
+        "operationId": "disable_target",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem (423 machines_on_target while machines exist)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/targets/{target_id}:drain": {
+      "post": {
+        "tags": [
+          "targets"
+        ],
+        "operationId": "drain_target",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TargetView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/tenants/{tenant_id}/targets/{target_id}:verify": {
+      "post": {
+        "tags": [
+          "targets"
+        ],
+        "operationId": "verify_target",
+        "parameters": [
+          {
+            "name": "tenant_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "target_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerifyReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Problem",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BatchAccepted": {
+        "type": "object",
+        "description": "`202` for a batch.",
+        "required": [
+          "batch_id",
+          "machines"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "description": "The batch."
+          },
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineAccepted"
+            },
+            "description": "Each member's machine."
+          }
+        }
+      },
+      "BatchMember": {
+        "type": "object",
+        "description": "One member of a batch.",
+        "required": [
+          "instance_id",
+          "machine_id",
+          "state"
+        ],
+        "properties": {
+          "error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why it failed."
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The instance."
+          },
+          "machine_id": {
+            "type": "string",
+            "description": "Its machine."
+          },
+          "state": {
+            "$ref": "#/components/schemas/MachineState",
+            "description": "Its state."
+          },
+          "step": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The step it is on."
+          }
+        }
+      },
+      "BatchRequest": {
+        "type": "object",
+        "description": "`POST /v1/batches` (PS §7.10): a group's machines in one request.",
+        "required": [
+          "group_id",
+          "items"
+        ],
+        "properties": {
+          "group_id": {
+            "type": "string",
+            "description": "Ever Ops: the team engagement."
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineSpec"
+            },
+            "description": "The members."
+          },
+          "mode": {
+            "type": "string",
+            "description": "`best_effort` (default, Q-NEW-P20) or `all_or_nothing`."
+          },
+          "same_target": {
+            "type": "boolean",
+            "description": "Every member on one target (default true)."
+          }
+        }
+      },
+      "BatchView": {
+        "type": "object",
+        "description": "`GET /v1/batches/{batch_id}`.",
+        "required": [
+          "batch_id",
+          "group_id",
+          "state",
+          "members"
+        ],
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "description": "The batch."
+          },
+          "group_id": {
+            "type": "string",
+            "description": "The group."
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchMember"
+            },
+            "description": "The members."
+          },
+          "state": {
+            "type": "string",
+            "description": "`provisioning`, `ready`, `partial` or `failed`."
+          }
+        }
+      },
+      "Candidate": {
+        "type": "object",
+        "description": "One candidate of a placement, in PS §2C order.",
+        "required": [
+          "target_id",
+          "backend",
+          "eligible"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string",
+            "description": "Its backend."
+          },
+          "capacity": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CapacityReport",
+                "description": "`null` until the backend can report capacity (spec 014 decision 11)."
+              }
+            ]
+          },
+          "eligible": {
+            "type": "boolean",
+            "description": "Whether it could take the machine now (limits, capacity, cost ceiling)."
+          },
+          "est_cost_eur_hour": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`null` until the price is known (rate cards are known; provider pricing needs the backend)."
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Why not."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The target."
+          }
+        }
+      },
+      "CapacityReport": {
+        "type": "object",
+        "description": "What a target can take (PS §3.1 `CapacityReport`).",
+        "required": [
+          "location_ok",
+          "size_available",
+          "project_used",
+          "project_limit"
+        ],
+        "properties": {
+          "location_ok": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The locations with room for the size."
+          },
+          "project_limit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The target's limit.",
+            "minimum": 0
+          },
+          "project_used": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Machines on the target now.",
+            "minimum": 0
+          },
+          "size_available": {
+            "type": "boolean",
+            "description": "Whether the size exists there."
+          }
+        }
+      },
+      "CapacityResponse": {
+        "type": "object",
+        "description": "`GET /v1/capacity`.",
+        "required": [
+          "candidates",
+          "tenant_quota"
+        ],
+        "properties": {
+          "candidates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Candidate"
+            },
+            "description": "The policy's candidates, in order."
+          },
+          "chosen_target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The target the policy would choose now."
+          },
+          "tenant_quota": {
+            "$ref": "#/components/schemas/Headroom",
+            "description": "The tenant's machine quota."
+          }
+        }
+      },
+      "CertBundle": {
+        "type": "object",
+        "description": "`200` for a renewal.",
+        "required": [
+          "client_cert",
+          "ca_chain"
+        ],
+        "properties": {
+          "ca_chain": {
+            "type": "string",
+            "description": "The chain."
+          },
+          "client_cert": {
+            "type": "string",
+            "description": "The new certificate."
+          }
+        }
+      },
+      "Channel": {
+        "type": "string",
+        "description": "A release channel of the base image.",
+        "enum": [
+          "stable",
+          "canary"
+        ]
+      },
+      "Code": {
+        "type": "string",
+        "description": "Every `code` the platform APIs answer with, and its status and retryability (PS §3.4, plus\n`not_implemented`, spec 014 decision 9, and the Inference API's `class_unusable`, IG §4.1).",
+        "enum": [
+          "unauthorized",
+          "forbidden",
+          "not_found",
+          "conflict",
+          "idempotency_mismatch",
+          "invalid_request",
+          "image_not_found",
+          "policy_denied",
+          "class_unusable",
+          "protected",
+          "quota_exceeded",
+          "rate_limited",
+          "internal",
+          "unsupported",
+          "not_implemented",
+          "target_unauthorized",
+          "capacity_unavailable",
+          "provider_unavailable",
+          "timeout"
+        ]
+      },
+      "CostCeiling": {
+        "type": "object",
+        "description": "A target policy's cost ceilings.",
+        "properties": {
+          "eur_per_machine_hour": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Highest estimated EUR per machine-hour."
+          },
+          "eur_per_month": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Highest month-to-date machine spend, EUR."
+          }
+        }
+      },
+      "CostModel": {
+        "type": "object",
+        "description": "How a target's cost is known (PS §2C `cost_model`).",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`provider_pricing`, `rate_card` or `tenant_paid`."
+          },
+          "rate_card": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RateCard",
+                "description": "The card, for `rate_card`."
+              }
+            ]
+          }
+        }
+      },
+      "CostReportRow": {
+        "type": "object",
+        "description": "One row of `GET /v1/cost-report` (PS §9.3 `CostReportRow`). Cost only, at cost.",
+        "required": [
+          "period_start",
+          "period_end",
+          "caller",
+          "tenant_id",
+          "labels",
+          "machine_ids",
+          "managed",
+          "running_hours",
+          "stopped_hours",
+          "hibernated_hours",
+          "compute_eur",
+          "volume_eur",
+          "ipv4_eur",
+          "object_storage_eur",
+          "traffic_eur",
+          "machine_eur",
+          "fx_eur_usd",
+          "machine_usd",
+          "inference_usd",
+          "total_usd",
+          "cost_basis",
+          "basis_state"
+        ],
+        "properties": {
+          "adjustment_of": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Adjustment rows: the statement they correct."
+          },
+          "backend": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its backend."
+          },
+          "basis_state": {
+            "type": "string",
+            "description": "`estimated` or `reconciled`."
+          },
+          "caller": {
+            "type": "string",
+            "description": "The caller."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The client."
+          },
+          "compute_eur": {
+            "type": "string",
+            "description": "Compute."
+          },
+          "cost_basis": {
+            "type": "string",
+            "description": "`provider_pricing`, `rate_card`, `tenant_paid` or `mixed`."
+          },
+          "fx_eur_usd": {
+            "type": "string",
+            "description": "ECB mean rate."
+          },
+          "group_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The group."
+          },
+          "hibernated_hours": {
+            "type": "string",
+            "description": "Hours hibernated."
+          },
+          "inference_usd": {
+            "type": "string",
+            "description": "Inference cost from the gateway's statement."
+          },
+          "instance_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The instance."
+          },
+          "ipv4_eur": {
+            "type": "string",
+            "description": "IPv4."
+          },
+          "labels": {
+            "type": "object",
+            "description": "The caller's labels.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its location."
+          },
+          "machine_eur": {
+            "type": "string",
+            "description": "The five above."
+          },
+          "machine_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Every machine it used."
+          },
+          "machine_usd": {
+            "type": "string",
+            "description": "Machine cost in USD."
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Q-T1 flag."
+          },
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Mode",
+                "description": "Mode."
+              }
+            ]
+          },
+          "object_storage_eur": {
+            "type": "string",
+            "description": "Export storage."
+          },
+          "period_end": {
+            "type": "string",
+            "format": "date-time",
+            "description": "End of the period."
+          },
+          "period_start": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Start of the period."
+          },
+          "running_hours": {
+            "type": "string",
+            "description": "Hours running."
+          },
+          "stopped_hours": {
+            "type": "string",
+            "description": "Hours stopped."
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where (`multi` when it moved)."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "total_usd": {
+            "type": "string",
+            "description": "`machine_usd + inference_usd`: the at-cost pass-through amount."
+          },
+          "traffic_eur": {
+            "type": "string",
+            "description": "Traffic."
+          },
+          "volume_eur": {
+            "type": "string",
+            "description": "Volumes."
+          }
+        }
+      },
+      "CostStatement": {
+        "type": "object",
+        "description": "`GET /v1/tenants/{tenant_id}/cost-statements` (PS §9.3): the only Ever One document a caller\nbooks (I7).",
+        "required": [
+          "statement_id",
+          "caller",
+          "tenant_id",
+          "period",
+          "revision",
+          "status",
+          "rows",
+          "signature"
+        ],
+        "properties": {
+          "adjustments": {
+            "type": "array",
+            "items": {},
+            "description": "Corrections of earlier statements."
+          },
+          "caller": {
+            "type": "string",
+            "description": "The caller."
+          },
+          "period": {
+            "type": "string",
+            "description": "`YYYY-MM`."
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Revision while open.",
+            "minimum": 0
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CostReportRow"
+            },
+            "description": "Per instance."
+          },
+          "signature": {
+            "type": "string",
+            "description": "Ed25519 over the canonical JSON, Ever One's statement key."
+          },
+          "statement_id": {
+            "type": "string",
+            "description": "The statement."
+          },
+          "status": {
+            "type": "string",
+            "description": "`open` or `closed`."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "totals": {
+            "description": "Totals."
+          }
+        }
+      },
+      "DestroyRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:destroy`.",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "approval_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The caller's approvals; two distinct ones for a prod archive destroy."
+          },
+          "export_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The verified export (`archive`)."
+          },
+          "mode": {
+            "type": "string",
+            "description": "`archive` (default) or `destroy_now` (never held a client workspace)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why (`offboarding`, `trial`, `incident`, `hibernate`, `provision_failed`, `eval_runner`, …)."
+          }
+        }
+      },
+      "EgressAllow": {
+        "type": "object",
+        "description": "The caller's signed egress sets (PS §6.3).",
+        "required": [
+          "version",
+          "hosts",
+          "signature"
+        ],
+        "properties": {
+          "hosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Exact host names (no wildcards)."
+          },
+          "signature": {
+            "type": "string",
+            "description": "Ed25519 over the sets, the caller's egress-policy key (base64)."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Monotonic version.",
+            "minimum": 0
+          }
+        }
+      },
+      "EgressUpdate": {
+        "type": "object",
+        "description": "`PUT /v1/machines/{id}/egress`.",
+        "required": [
+          "egress_allow"
+        ],
+        "properties": {
+          "egress_allow": {
+            "$ref": "#/components/schemas/EgressAllow",
+            "description": "The new signed sets."
+          }
+        }
+      },
+      "EnrollmentToken": {
+        "type": "object",
+        "description": "A one-time enrollment token the caller minted (IA §3.1). **Write-only**: Ever One renders it\nfor the machine and never stores, logs or returns it.",
+        "required": [
+          "token",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it stops working."
+          },
+          "token": {
+            "type": "string",
+            "description": "`etie_…`."
+          }
+        }
+      },
+      "Event": {
+        "type": "object",
+        "description": "One event (PS §2A.4); delivered at least once, ordered per machine; dedupe on `id`.",
+        "required": [
+          "id",
+          "type",
+          "at",
+          "tenant_id"
+        ],
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "batch_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The batch."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The client."
+          },
+          "data": {
+            "description": "Type-specific data."
+          },
+          "id": {
+            "type": "string",
+            "description": "The event id."
+          },
+          "instance_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The instance."
+          },
+          "labels": {
+            "type": "object",
+            "description": "The machine's labels.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "machine_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The machine."
+          },
+          "pjob_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The job."
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The target."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "type": {
+            "type": "string",
+            "description": "`machine.running`, `export.verified`, `quota.warning`, …"
+          }
+        }
+      },
+      "EventPage": {
+        "type": "object",
+        "description": "`GET /v1/events`.",
+        "required": [
+          "events",
+          "cursor"
+        ],
+        "properties": {
+          "cursor": {
+            "type": "string",
+            "description": "Pass back as `after`."
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Event"
+            },
+            "description": "The events after the cursor."
+          }
+        }
+      },
+      "ExportComplete": {
+        "type": "object",
+        "description": "`POST /v1/exports/{export_id}:complete`.",
+        "required": [
+          "manifest"
+        ],
+        "properties": {
+          "manifest": {
+            "$ref": "#/components/schemas/ExportManifest",
+            "description": "The manifest Ever One verifies against (PS §7.6 E3)."
+          }
+        }
+      },
+      "ExportCreated": {
+        "type": "object",
+        "description": "`201` for `POST /v1/machines/{id}/exports`.",
+        "required": [
+          "export_id",
+          "upload",
+          "retention_until"
+        ],
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "description": "The export."
+          },
+          "retention_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Kept until."
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadPlan",
+            "description": "Where to upload it."
+          }
+        }
+      },
+      "ExportManifest": {
+        "type": "object",
+        "description": "The runtime's manifest of an uploaded export.",
+        "required": [
+          "file_count",
+          "bytes",
+          "sha256_tar"
+        ],
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Plaintext bytes.",
+            "minimum": 0
+          },
+          "file_count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Files in the tar.",
+            "minimum": 0
+          },
+          "sha256_tar": {
+            "type": "string",
+            "description": "The runtime's checksum of the tar."
+          }
+        }
+      },
+      "ExportRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}/exports`.",
+        "required": [
+          "reason",
+          "retention_days"
+        ],
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "`offboarding`, `hibernate`, `safety`, `incident` or `trial_end`."
+          },
+          "retention_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The engagement's 7–180 (Q8) for offboarding and hibernation; 7 for safety exports.",
+            "minimum": 0
+          }
+        }
+      },
+      "ExportState": {
+        "type": "string",
+        "description": "An export's state.",
+        "enum": [
+          "pending",
+          "verifying",
+          "verified",
+          "failed",
+          "wiped"
+        ]
+      },
+      "ExportView": {
+        "type": "object",
+        "description": "`GET /v1/exports/{export_id}` (PS §7.6 `ExportView`).",
+        "required": [
+          "export_id",
+          "instance_id",
+          "machine_id",
+          "reason",
+          "state",
+          "retention_until",
+          "legal_hold",
+          "created_at"
+        ],
+        "properties": {
+          "bytes": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Plaintext bytes.",
+            "minimum": 0
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "export_id": {
+            "type": "string",
+            "description": "The export."
+          },
+          "failed_check": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The failed check."
+          },
+          "file_count": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "Ever One's figures, once verified.",
+            "minimum": 0
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The instance."
+          },
+          "legal_hold": {
+            "type": "boolean",
+            "description": "Under legal hold."
+          },
+          "machine_id": {
+            "type": "string",
+            "description": "The machine it came from."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          },
+          "retention_until": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Kept until."
+          },
+          "sha256_ciphertext": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ever One's checksum of the ciphertext."
+          },
+          "sha256_tar": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Ever One's checksum of the tar."
+          },
+          "state": {
+            "$ref": "#/components/schemas/ExportState",
+            "description": "State."
+          }
+        }
+      },
+      "HandoverRequest": {
+        "type": "object",
+        "description": "`POST /v1/exports/{export_id}:handover`.",
+        "required": [
+          "age_recipient",
+          "recipient_kind"
+        ],
+        "properties": {
+          "age_recipient": {
+            "type": "string",
+            "description": "The age public key to re-encrypt to."
+          },
+          "recipient_kind": {
+            "type": "string",
+            "description": "`customer` or `caller_held`."
+          },
+          "ttl_h": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Link lifetime (default 72).",
+            "minimum": 0
+          }
+        }
+      },
+      "HandoverView": {
+        "type": "object",
+        "description": "`200` for a hand-over.",
+        "required": [
+          "handover_id",
+          "url",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it expires."
+          },
+          "handover_id": {
+            "type": "string",
+            "description": "The hand-over."
+          },
+          "url": {
+            "type": "string",
+            "description": "Presigned GET of the re-encrypted object."
+          }
+        }
+      },
+      "Headroom": {
+        "type": "object",
+        "description": "A quota's headroom.",
+        "required": [
+          "limit",
+          "used"
+        ],
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The limit.",
+            "minimum": 0
+          },
+          "used": {
+            "type": "integer",
+            "format": "int32",
+            "description": "In use.",
+            "minimum": 0
+          }
+        }
+      },
+      "HibernateRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:hibernate`.",
+        "properties": {
+          "export_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A verified export newer than the machine's last running period (VM backends)."
+          }
+        }
+      },
+      "IdentityMaterial": {
+        "type": "object",
+        "description": "`200` for `:issue-identity`: what Ever One issues (IA §3.3 \"From: Ever One\" rows).",
+        "required": [
+          "client_cert",
+          "ca_chain",
+          "tailscale_auth_key",
+          "bao_role",
+          "volume",
+          "endpoints"
+        ],
+        "properties": {
+          "bao_role": {
+            "type": "string",
+            "description": "`instance-<id>`."
+          },
+          "ca_chain": {
+            "type": "string",
+            "description": "The chain to the Instance CA."
+          },
+          "client_cert": {
+            "type": "string",
+            "description": "The 7-day certificate, URI SAN `spiffe://one.ever.co/instance/<id>`."
+          },
+          "endpoints": {
+            "$ref": "#/components/schemas/MachineEndpoints",
+            "description": "Ever One's endpoints."
+          },
+          "tailscale_auth_key": {
+            "type": "string",
+            "description": "Single-use, 15 min (secret)."
+          },
+          "telemetry": {
+            "description": "Log and metric settings."
+          },
+          "volume": {
+            "$ref": "#/components/schemas/VolumeEncryption",
+            "description": "The volume's encryption."
+          }
+        }
+      },
+      "IdentityView": {
+        "type": "object",
+        "description": "The machine's current certificate.",
+        "properties": {
+          "expires_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When it expires."
+          },
+          "serial": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The certificate serial."
+          }
+        }
+      },
+      "ImageChoice": {
+        "type": "object",
+        "description": "The image a machine boots.",
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel",
+            "description": "`stable` (default) or `canary`."
+          },
+          "version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A pinned version (`2026.10`), or the channel's current one."
+          }
+        }
+      },
+      "ImageView": {
+        "type": "object",
+        "description": "`GET /v1/images`.",
+        "required": [
+          "version",
+          "channel",
+          "created_at"
+        ],
+        "properties": {
+          "channel": {
+            "$ref": "#/components/schemas/Channel",
+            "description": "The channel."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was built."
+          },
+          "supported_until": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "Supported until."
+          },
+          "version": {
+            "type": "string",
+            "description": "`2026.10`."
+          }
+        }
+      },
+      "Isolation": {
+        "type": "string",
+        "description": "How a machine is isolated (Q-CP5): `sandbox` = one `gVisor` pod per instance (Kubernetes only,\nthe default); `vm` = a VM guest. VM backends answer both with a VM.",
+        "enum": [
+          "sandbox",
+          "vm"
+        ]
+      },
+      "IssueIdentityRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:issue-identity` (Ever Ops's enroll handler, after it consumed the token).",
+        "required": [
+          "csr",
+          "provider_server_id",
+          "image_version",
+          "boot_id"
+        ],
+        "properties": {
+          "boot_id": {
+            "type": "string",
+            "description": "The runtime's boot id."
+          },
+          "csr": {
+            "type": "string",
+            "description": "PEM CSR (CN `ins_<id>`)."
+          },
+          "host_facts": {
+            "description": "IA §3.3 `host_facts`."
+          },
+          "image_version": {
+            "type": "string",
+            "description": "The image the runtime reports."
+          },
+          "provider_server_id": {
+            "type": "string",
+            "description": "The backend's id the runtime reported."
+          },
+          "reenroll": {
+            "type": "boolean",
+            "description": "A `:rejoin` re-enrollment."
+          },
+          "source_ip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The enrollment request's source address (Hetzner binds it)."
+          }
+        }
+      },
+      "JobAccepted": {
+        "type": "object",
+        "description": "`202` for a lifecycle verb.",
+        "required": [
+          "pjob_id",
+          "machine_id"
+        ],
+        "properties": {
+          "machine_id": {
+            "type": "string",
+            "description": "The machine."
+          },
+          "new_machine_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "A new machine (resume after hibernation, image upgrade)."
+          },
+          "pjob_id": {
+            "type": "string",
+            "description": "The job."
+          }
+        }
+      },
+      "JobStep": {
+        "type": "object",
+        "description": "One step of a job.",
+        "required": [
+          "step",
+          "state",
+          "attempts"
+        ],
+        "properties": {
+          "attempts": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Attempts so far.",
+            "minimum": 0
+          },
+          "last_error": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The last error."
+          },
+          "state": {
+            "type": "string",
+            "description": "`pending`, `running`, `succeeded` or `failed`."
+          },
+          "step": {
+            "type": "string",
+            "description": "The step (`P4`, `create`, …)."
+          }
+        }
+      },
+      "JobView": {
+        "type": "object",
+        "description": "`GET /v1/jobs/{pjob_id}`.",
+        "required": [
+          "pjob_id",
+          "kind",
+          "state",
+          "steps"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`machine.provision`, `machine.stop`, …"
+          },
+          "machine_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The machine."
+          },
+          "pjob_id": {
+            "type": "string",
+            "description": "The job."
+          },
+          "state": {
+            "type": "string",
+            "description": "`running`, `succeeded` or `failed`."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JobStep"
+            },
+            "description": "Its steps."
+          }
+        }
+      },
+      "LegalHoldRequest": {
+        "type": "object",
+        "description": "`PUT /v1/instances/{instance_id}/legal-hold`.",
+        "required": [
+          "legal_hold",
+          "reason"
+        ],
+        "properties": {
+          "case_ref": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The case."
+          },
+          "legal_hold": {
+            "type": "boolean",
+            "description": "Set or lift."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          }
+        }
+      },
+      "LegalHoldView": {
+        "type": "object",
+        "description": "`200` for a legal hold.",
+        "required": [
+          "legal_hold",
+          "set_by",
+          "set_at"
+        ],
+        "properties": {
+          "legal_hold": {
+            "type": "boolean",
+            "description": "Set."
+          },
+          "set_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          },
+          "set_by": {
+            "type": "string",
+            "description": "By whom (the caller and its subject)."
+          }
+        }
+      },
+      "MachineAccepted": {
+        "type": "object",
+        "description": "`202` for `POST /v1/machines`.",
+        "required": [
+          "machine_id",
+          "pjob_id",
+          "state"
+        ],
+        "properties": {
+          "machine_id": {
+            "type": "string",
+            "description": "Ever One's machine id."
+          },
+          "pjob_id": {
+            "type": "string",
+            "description": "The job that creates it."
+          },
+          "state": {
+            "$ref": "#/components/schemas/MachineState",
+            "description": "`creating`."
+          }
+        }
+      },
+      "MachineEndpoints": {
+        "type": "object",
+        "description": "Ever One's endpoints for the machine.",
+        "required": [
+          "bao_edge",
+          "inference",
+          "loki"
+        ],
+        "properties": {
+          "bao_edge": {
+            "type": "string",
+            "description": "The secrets edge."
+          },
+          "inference": {
+            "type": "string",
+            "description": "The inference gateway."
+          },
+          "loki": {
+            "type": "string",
+            "description": "Log shipping."
+          }
+        }
+      },
+      "MachinePage": {
+        "type": "object",
+        "description": "A page of machines.",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MachineView"
+            },
+            "description": "The machines."
+          },
+          "next_cursor": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The next page's cursor."
+          }
+        }
+      },
+      "MachineRequest": {
+        "type": "object",
+        "description": "The machine table of a request (from the agent manifest's `[machine]`).",
+        "properties": {
+          "disk_gb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Data volume size; `null` = the class's default.",
+            "minimum": 0
+          },
+          "egress_profile": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Extra egress profiles Ever One adds to its base sets (`registries-extra`, `browsers`)."
+          },
+          "isolation": {
+            "$ref": "#/components/schemas/Isolation",
+            "description": "`sandbox` (default) or `vm` (releases that need rootless Docker: `OpenClaw`, `OpenHands`)."
+          },
+          "size_class": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SizeClass",
+                "description": "`null` = the tier's default (PS §9.1)."
+              }
+            ]
+          }
+        }
+      },
+      "MachineSpec": {
+        "type": "object",
+        "description": "`POST /v1/machines` (and each item of a batch): a machine for one of the caller's instances.",
+        "required": [
+          "instance_id",
+          "tenant_id",
+          "mode",
+          "residency",
+          "enrollment"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string",
+            "description": "`auto` (target policy decides) or a backend name."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The tenant's client (Ever Ops: the customer org id); required for `production` and `trial`."
+          },
+          "egress_allow": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EgressAllow",
+                "description": "The caller's signed egress sets."
+              }
+            ]
+          },
+          "enrollment": {
+            "$ref": "#/components/schemas/EnrollmentToken",
+            "description": "The write-only enrollment token."
+          },
+          "image": {
+            "$ref": "#/components/schemas/ImageChoice",
+            "description": "The image."
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The caller's instance id (opaque)."
+          },
+          "labels": {
+            "type": "object",
+            "description": "Opaque labels, at most 8 (Ever Ops: `engagement`, `team_engagement`, `agent`, `tier`).",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "machine": {
+            "$ref": "#/components/schemas/MachineRequest",
+            "description": "Size, disk, egress profiles, isolation."
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Informational (Q-T1): `true` = an operated agent, `false` = an automated one."
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode",
+            "description": "`production`, `trial` or `eval`."
+          },
+          "residency": {
+            "type": "string",
+            "description": "The residency code (PS §8.6) the caller takes from its client."
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "One target the policy allows, or `null`."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant (Ever Ops: the provider id)."
+          }
+        }
+      },
+      "MachineState": {
+        "type": "string",
+        "description": "A machine's state as callers see it (PS §2A.3 `MachineView.state`).",
+        "enum": [
+          "creating",
+          "running",
+          "stopped",
+          "hibernated",
+          "deleted",
+          "quarantined",
+          "failed"
+        ]
+      },
+      "MachineView": {
+        "type": "object",
+        "description": "`GET /v1/machines/{machine_id}` (PS §2A.3 `MachineView`).",
+        "required": [
+          "machine_id",
+          "instance_id",
+          "tenant_id",
+          "labels",
+          "managed",
+          "mode",
+          "target_id",
+          "backend",
+          "isolation",
+          "state",
+          "tailnet",
+          "volume",
+          "identity",
+          "created_at"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string",
+            "description": "The target's backend."
+          },
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Client."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was requested."
+          },
+          "est_cost_eur_hour": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Estimated cost per running hour, when known."
+          },
+          "identity": {
+            "$ref": "#/components/schemas/IdentityView",
+            "description": "The certificate."
+          },
+          "image_version": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The image."
+          },
+          "instance_id": {
+            "type": "string",
+            "description": "The caller's instance."
+          },
+          "isolation": {
+            "$ref": "#/components/schemas/Isolation",
+            "description": "`sandbox` on a `gVisor` pod; `vm` on every VM guest."
+          },
+          "labels": {
+            "type": "object",
+            "description": "The caller's labels.",
+            "additionalProperties": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "propertyNames": {
+              "type": "string"
+            }
+          },
+          "location": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The backend's location."
+          },
+          "machine_id": {
+            "type": "string",
+            "description": "Ever One's id."
+          },
+          "managed": {
+            "type": "boolean",
+            "description": "Q-T1 flag."
+          },
+          "mode": {
+            "$ref": "#/components/schemas/Mode",
+            "description": "Mode."
+          },
+          "provider_server_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The backend's id (server id, VMID or object UID)."
+          },
+          "size_name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The backend's size name."
+          },
+          "state": {
+            "$ref": "#/components/schemas/MachineState",
+            "description": "State."
+          },
+          "tailnet": {
+            "$ref": "#/components/schemas/TailnetView",
+            "description": "The tailnet device."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "Where it runs."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "Tenant."
+          },
+          "volume": {
+            "$ref": "#/components/schemas/VolumeView",
+            "description": "The data volume."
+          }
+        }
+      },
+      "Mode": {
+        "type": "string",
+        "description": "A machine's mode (PS §1 label `one.ever.co/mode`).",
+        "enum": [
+          "production",
+          "trial",
+          "eval"
+        ]
+      },
+      "PolicyLayer": {
+        "type": "object",
+        "description": "The narrowing fields of a target policy (also a mode override). `null` = no restriction from\nthis layer.",
+        "properties": {
+          "allowed_backends": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed backends (`k8s`, `hetzner`, `proxmox`, a cloud)."
+          },
+          "allowed_targets": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed target ids."
+          },
+          "cost_ceiling": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CostCeiling",
+                "description": "Cost ceilings."
+              }
+            ]
+          },
+          "default_backend": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Preferred backend."
+          },
+          "default_target": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Preferred target."
+          },
+          "k8s_isolation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Isolation",
+                "description": "`sandbox` or `vm` (Q-CP5); `vm` wins over `sandbox` across layers."
+              }
+            ]
+          },
+          "regions": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed regions (PS §8.6 location groups)."
+          },
+          "residency": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Allowed residency codes."
+          }
+        }
+      },
+      "Problem": {
+        "type": "object",
+        "description": "An error answer.",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "detail",
+          "code",
+          "retryable"
+        ],
+        "properties": {
+          "backend": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`not_implemented`, `unsupported`: the backend."
+          },
+          "code": {
+            "$ref": "#/components/schemas/Code",
+            "description": "The machine-readable code."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What happened, for a human. Never a secret or another tenant's data."
+          },
+          "pjob_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`conflict`: the running job."
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`policy_denied`, `protected`, `conflict`: why."
+          },
+          "retryable": {
+            "type": "boolean",
+            "description": "Whether the same request may be retried."
+          },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`quota_exceeded`: `tenant`, `target` or `global`."
+          },
+          "status": {
+            "type": "integer",
+            "format": "int32",
+            "description": "The HTTP status.",
+            "minimum": 0
+          },
+          "target_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "`not_implemented`, `quota_exceeded {scope: target}`: the target."
+          },
+          "title": {
+            "type": "string",
+            "description": "A short summary of the code."
+          },
+          "type": {
+            "type": "string",
+            "description": "`urn:ever-one:platform:<code>`."
+          }
+        }
+      },
+      "QuotaUsage": {
+        "type": "object",
+        "description": "What a tenant uses now.",
+        "required": [
+          "machines",
+          "running",
+          "vcpu",
+          "provisioning"
+        ],
+        "properties": {
+          "machines": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Non-deleted machines.",
+            "minimum": 0
+          },
+          "provisioning": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Provisioning jobs in flight.",
+            "minimum": 0
+          },
+          "running": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Running machines.",
+            "minimum": 0
+          },
+          "vcpu": {
+            "type": "integer",
+            "format": "int32",
+            "description": "vCPU of running machines.",
+            "minimum": 0
+          }
+        }
+      },
+      "RateCard": {
+        "type": "object",
+        "description": "A rate card (Kubernetes, Proxmox, self-hosted hardware).",
+        "required": [
+          "eur_per_vcpu_hour",
+          "eur_per_gb_ram_hour",
+          "eur_per_gb_disk_month"
+        ],
+        "properties": {
+          "eur_per_gb_disk_month": {
+            "type": "string",
+            "description": "EUR per GB-month of disk."
+          },
+          "eur_per_gb_ram_hour": {
+            "type": "string",
+            "description": "EUR per GB-hour of RAM."
+          },
+          "eur_per_ipv4_month": {
+            "type": "string",
+            "description": "EUR per month for an IPv4."
+          },
+          "eur_per_vcpu_hour": {
+            "type": "string",
+            "description": "EUR per vCPU-hour."
+          }
+        }
+      },
+      "ReasonRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:quarantine` and `:revoke`, `:rotate-identity`.",
+        "required": [
+          "reason"
+        ],
+        "properties": {
+          "incident_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The incident (`:quarantine`)."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          }
+        }
+      },
+      "RejoinRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:rejoin`.",
+        "required": [
+          "enrollment"
+        ],
+        "properties": {
+          "enrollment": {
+            "$ref": "#/components/schemas/EnrollmentToken",
+            "description": "The fresh token."
+          }
+        }
+      },
+      "RenewIdentityRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:renew-identity`.",
+        "required": [
+          "csr",
+          "current_serial"
+        ],
+        "properties": {
+          "csr": {
+            "type": "string",
+            "description": "A CSR for a **new** key."
+          },
+          "current_serial": {
+            "type": "string",
+            "description": "The current serial."
+          },
+          "rotate_nonce": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "After a forced rotation."
+          }
+        }
+      },
+      "ResizeRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:resize`.",
+        "properties": {
+          "size_class": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SizeClass",
+                "description": "A new size class."
+              }
+            ]
+          },
+          "volume_gb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "A larger volume.",
+            "minimum": 0
+          }
+        }
+      },
+      "ResumeRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:resume`, `:rejoin` and `:upgrade-image` carry a fresh token.",
+        "properties": {
+          "enrollment": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/EnrollmentToken",
+                "description": "Required for a hibernated machine (a new machine enrolls)."
+              }
+            ]
+          }
+        }
+      },
+      "RotateIdentityResponse": {
+        "type": "object",
+        "description": "`200` for `:rotate-identity`.",
+        "required": [
+          "rotate_nonce"
+        ],
+        "properties": {
+          "rotate_nonce": {
+            "type": "string",
+            "description": "The one-shot nonce the caller sends in `instance.command rotate`."
+          }
+        }
+      },
+      "RuntimeRelease": {
+        "type": "object",
+        "description": "`GET /v1/runtime-releases` (IA §10.3).",
+        "required": [
+          "version",
+          "url",
+          "sha256",
+          "minisig",
+          "stage",
+          "open_since"
+        ],
+        "properties": {
+          "minisig": {
+            "type": "string",
+            "description": "Its minisign signature."
+          },
+          "open_since": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the stage opened."
+          },
+          "sha256": {
+            "type": "string",
+            "description": "Its checksum."
+          },
+          "stage": {
+            "type": "string",
+            "description": "`canary`, `10%` or `100%`."
+          },
+          "url": {
+            "type": "string",
+            "description": "Presigned download URL."
+          },
+          "version": {
+            "type": "string",
+            "description": "The runtime binary's version."
+          }
+        }
+      },
+      "SizeClass": {
+        "type": "string",
+        "description": "Size classes (PS §9.1); `null` in a request = the tier's default.",
+        "enum": [
+          "small",
+          "standard",
+          "heavy",
+          "xheavy"
+        ]
+      },
+      "SnapshotRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:snapshot`.",
+        "required": [
+          "kind",
+          "reason",
+          "retention_days"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "description": "`root` or `forensic`."
+          },
+          "reason": {
+            "type": "string",
+            "description": "Why."
+          },
+          "retention_days": {
+            "type": "integer",
+            "format": "int32",
+            "description": "How long to keep it.",
+            "minimum": 0
+          }
+        }
+      },
+      "StopRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:stop`.",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "description": "`graceful` (default) or `force`."
+          },
+          "timeout_s": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Seconds before the caller decides (default 90).",
+            "minimum": 0
+          }
+        }
+      },
+      "TailnetView": {
+        "type": "object",
+        "description": "The machine's tailnet device.",
+        "required": [
+          "tags"
+        ],
+        "properties": {
+          "device_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The device."
+          },
+          "ip": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Its tailnet address."
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Its tags."
+          }
+        }
+      },
+      "TargetLimits": {
+        "type": "object",
+        "description": "A target's limits (PS §2C).",
+        "properties": {
+          "max_concurrent_provisioning": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Concurrent provisioning jobs.",
+            "minimum": 0
+          },
+          "max_machines": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Machines.",
+            "minimum": 0
+          },
+          "max_running": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Running machines.",
+            "minimum": 0
+          },
+          "max_vcpu": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "vCPU.",
+            "minimum": 0
+          }
+        }
+      },
+      "TargetOwner": {
+        "type": "string",
+        "description": "A target's owner.",
+        "enum": [
+          "platform",
+          "tenant"
+        ]
+      },
+      "TargetPolicy": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PolicyLayer",
+            "description": "The narrowing fields."
+          },
+          {
+            "type": "object",
+            "properties": {
+              "mode_overrides": {
+                "type": "object",
+                "description": "Per mode: may change defaults, never widen an allowed set.",
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/PolicyLayer"
+                },
+                "propertyNames": {
+                  "type": "string",
+                  "description": "A machine's mode (PS §1 label `one.ever.co/mode`).",
+                  "enum": [
+                    "production",
+                    "trial",
+                    "eval"
+                  ]
+                }
+              },
+              "version": {
+                "type": [
+                  "integer",
+                  "null"
+                ],
+                "format": "int64",
+                "description": "A compare-and-set precondition on write; the stored version on read.",
+                "minimum": 0
+              }
+            }
+          }
+        ],
+        "description": "`PUT /v1/tenants/{tenant_id}/target-policy` and the client variant (PS §2C)."
+      },
+      "TargetPolicyView": {
+        "type": "object",
+        "description": "`GET/PUT …/target-policy`.",
+        "required": [
+          "tenant_id",
+          "policy",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "client_id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The client, for a client policy."
+          },
+          "policy": {
+            "$ref": "#/components/schemas/TargetPolicy",
+            "description": "The policy as stored."
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bumped on every write.",
+            "minimum": 0
+          }
+        }
+      },
+      "TargetSpec": {
+        "type": "object",
+        "description": "`PUT /v1/tenants/{tenant_id}/targets/{target_id}`: a tenant-owned target (PS §2C `TargetSpec`).",
+        "required": [
+          "backend",
+          "display_name",
+          "credentials",
+          "cost_model"
+        ],
+        "properties": {
+          "admits_clients": {
+            "type": [
+              "array",
+              "null"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "Which of the tenant's clients it admits (`all` or a list)."
+          },
+          "backend": {
+            "type": "string",
+            "description": "The backend."
+          },
+          "config": {
+            "description": "Backend settings."
+          },
+          "cost_model": {
+            "$ref": "#/components/schemas/CostModel",
+            "description": "Cost model (`tenant_paid` for a target the tenant pays directly)."
+          },
+          "credentials": {
+            "description": "**Write-only**: stored in the secrets backend, never returned or logged."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "For the tenant's admins."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TargetLimits",
+            "description": "Limits."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Declared locations."
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Declared regions."
+          },
+          "residency_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Declared residency codes."
+          }
+        }
+      },
+      "TargetState": {
+        "type": "string",
+        "description": "A target's state.",
+        "enum": [
+          "active",
+          "draining",
+          "disabled"
+        ]
+      },
+      "TargetView": {
+        "type": "object",
+        "description": "One target as a tenant sees it (PS §2C `TargetView`; credentials are never included).",
+        "required": [
+          "target_id",
+          "backend",
+          "owner",
+          "display_name",
+          "locations",
+          "regions",
+          "residency_codes",
+          "isolation_modes",
+          "limits",
+          "cost_model",
+          "state",
+          "backend_available"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string",
+            "description": "The backend that drives it."
+          },
+          "backend_available": {
+            "type": "boolean",
+            "description": "Whether this installation's backend for it is registered."
+          },
+          "cost_model": {
+            "$ref": "#/components/schemas/CostModel",
+            "description": "Its cost model."
+          },
+          "display_name": {
+            "type": "string",
+            "description": "For display; never a customer name."
+          },
+          "isolation_modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Isolation"
+            },
+            "description": "Kubernetes: `sandbox` and/or `vm`; VM backends: `vm`."
+          },
+          "limits": {
+            "$ref": "#/components/schemas/TargetLimits",
+            "description": "Its limits."
+          },
+          "locations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where it runs."
+          },
+          "owner": {
+            "$ref": "#/components/schemas/TargetOwner",
+            "description": "Platform or tenant."
+          },
+          "regions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The location groups it serves (spec 014 decision 15)."
+          },
+          "residency_codes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The residency codes it serves."
+          },
+          "state": {
+            "$ref": "#/components/schemas/TargetState",
+            "description": "Its state."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "`tgt_…` or a platform slug."
+          },
+          "verified_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "When `:verify` last ran."
+          }
+        }
+      },
+      "TenantQuota": {
+        "type": "object",
+        "description": "`PUT /v1/tenants/{tenant_id}/quota` — every field optional; a missing one takes the\ninstallation's default (PS §9.2, Q-NEW-P14).",
+        "properties": {
+          "direct_ssh": {
+            "type": [
+              "boolean",
+              "null"
+            ],
+            "description": "Direct Tailscale SSH for the tenant's operators."
+          },
+          "max_concurrent_provisioning": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Concurrent provisioning jobs.",
+            "minimum": 0
+          },
+          "max_machine_eur_month": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Soft monthly machine-spend cap, EUR."
+          },
+          "max_machines": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "All non-deleted machines.",
+            "minimum": 0
+          },
+          "max_running": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "Running machines.",
+            "minimum": 0
+          },
+          "max_vcpu": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int32",
+            "description": "vCPU over running machines.",
+            "minimum": 0
+          },
+          "version": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64",
+            "description": "A compare-and-set precondition: the current version.",
+            "minimum": 0
+          }
+        }
+      },
+      "TenantQuotaView": {
+        "type": "object",
+        "description": "`GET/PUT /v1/tenants/{tenant_id}/quota`.",
+        "required": [
+          "tenant_id",
+          "max_machines",
+          "max_running",
+          "max_vcpu",
+          "max_concurrent_provisioning",
+          "direct_ssh",
+          "used",
+          "version",
+          "updated_at"
+        ],
+        "properties": {
+          "direct_ssh": {
+            "type": "boolean",
+            "description": "Direct Tailscale SSH."
+          },
+          "max_concurrent_provisioning": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Concurrent provisioning jobs.",
+            "minimum": 0
+          },
+          "max_machine_eur_month": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Soft monthly machine-spend cap, EUR."
+          },
+          "max_machines": {
+            "type": "integer",
+            "format": "int32",
+            "description": "All non-deleted machines.",
+            "minimum": 0
+          },
+          "max_running": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Running machines.",
+            "minimum": 0
+          },
+          "max_vcpu": {
+            "type": "integer",
+            "format": "int32",
+            "description": "vCPU over running machines.",
+            "minimum": 0
+          },
+          "tenant_id": {
+            "type": "string",
+            "description": "The tenant (scoped to the caller)."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it last changed."
+          },
+          "used": {
+            "$ref": "#/components/schemas/QuotaUsage",
+            "description": "Current use."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Bumped on every write.",
+            "minimum": 0
+          }
+        }
+      },
+      "UpgradeImageRequest": {
+        "type": "object",
+        "description": "`POST /v1/machines/{id}:upgrade-image`.",
+        "required": [
+          "target_image_version",
+          "enrollment"
+        ],
+        "properties": {
+          "enrollment": {
+            "$ref": "#/components/schemas/EnrollmentToken",
+            "description": "The new machine's token."
+          },
+          "target_image_version": {
+            "type": "string",
+            "description": "The image to move to."
+          }
+        }
+      },
+      "UploadPlan": {
+        "type": "object",
+        "description": "The presigned multipart upload of an export.",
+        "required": [
+          "urls",
+          "part_size",
+          "expires_at"
+        ],
+        "properties": {
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the URLs expire."
+          },
+          "part_size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Part size in bytes.",
+            "minimum": 0
+          },
+          "urls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "One URL per part."
+          }
+        }
+      },
+      "VerifyCheck": {
+        "type": "object",
+        "description": "One probe of a target verification.",
+        "required": [
+          "check",
+          "class",
+          "required",
+          "ok",
+          "detail",
+          "duration_ms"
+        ],
+        "properties": {
+          "check": {
+            "type": "string",
+            "description": "The probe."
+          },
+          "class": {
+            "type": "string",
+            "description": "`reachability`, `permission_positive`, `permission_negative`, `capability`, `isolation`."
+          },
+          "detail": {
+            "type": "string",
+            "description": "What was seen."
+          },
+          "duration_ms": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How long it took.",
+            "minimum": 0
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "Passed."
+          },
+          "required": {
+            "type": "boolean",
+            "description": "Whether the report fails without it."
+          }
+        }
+      },
+      "VerifyReport": {
+        "type": "object",
+        "description": "`POST …/targets/{target_id}:verify` (PS §2C `VerifyReport`).",
+        "required": [
+          "target_id",
+          "backend",
+          "verified_at",
+          "ok",
+          "checks",
+          "isolation_modes",
+          "credential_scope",
+          "locations_observed",
+          "residency_ok"
+        ],
+        "properties": {
+          "backend": {
+            "type": "string",
+            "description": "Its backend."
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VerifyCheck"
+            },
+            "description": "The probes."
+          },
+          "credential_scope": {
+            "type": "string",
+            "description": "`minimal` or `too_broad` (which fails the report)."
+          },
+          "isolation_modes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Isolation"
+            },
+            "description": "The isolation modes found."
+          },
+          "locations_observed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where the backend says it runs."
+          },
+          "next_verify_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time",
+            "description": "The next scheduled run."
+          },
+          "ok": {
+            "type": "boolean",
+            "description": "Every required check passed."
+          },
+          "residency_ok": {
+            "type": "boolean",
+            "description": "The declared residency codes hold."
+          },
+          "target_id": {
+            "type": "string",
+            "description": "The target."
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When."
+          }
+        }
+      },
+      "VolumeEncryption": {
+        "type": "object",
+        "description": "The volume's encryption, for the runtime's unlock step.",
+        "required": [
+          "encryption"
+        ],
+        "properties": {
+          "device_hint": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Where the guest sees the device."
+          },
+          "encryption": {
+            "type": "string",
+            "description": "`luks` (VM guests) or `csi` (`sandbox` pods)."
+          }
+        }
+      },
+      "VolumeView": {
+        "type": "object",
+        "description": "The data volume.",
+        "required": [
+          "size_gb"
+        ],
+        "properties": {
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The backend's id."
+          },
+          "size_gb": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Size.",
+            "minimum": 0
+          }
+        }
+      },
+      "WipeRequest": {
+        "type": "object",
+        "description": "`POST /v1/instances/{instance_id}:wipe`.",
+        "properties": {
+          "approval_refs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Two in prod before `retention_until` (early deletion)."
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "callerCertificate": {
+        "type": "mutualTLS",
+        "description": "A client certificate from Ever One's caller CA with the URI SAN spiffe://one.ever.co/caller/<caller>/<env> (PS §2A.1)."
+      }
+    }
+  },
+  "security": [
+    {
+      "callerCertificate": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "tenants",
+      "description": "Tenants, quotas and target policy (first-class, caller-scoped)"
+    },
+    {
+      "name": "targets"
+    },
+    {
+      "name": "placement"
+    },
+    {
+      "name": "machines"
+    },
+    {
+      "name": "identity"
+    },
+    {
+      "name": "exports"
+    },
+    {
+      "name": "batches"
+    },
+    {
+      "name": "events"
+    },
+    {
+      "name": "catalogue"
+    },
+    {
+      "name": "costs"
+    }
+  ]
+}
