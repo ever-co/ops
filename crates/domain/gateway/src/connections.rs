@@ -8,7 +8,8 @@
 //! `complete` with the same owner's session: the state must be unused, unexpired, issued to this owner for this tool —
 //! then the plugin exchanges the code, the credential is sealed (`connection_secrets`: a data key per row under the
 //! connectors key, bound to the connection, the tool and the owning provider) and the connection is `active`. The
-//! credential is never returned.
+//! credential is never returned. The owning provider is the one of the app (a provider's branded app, §0A.2), copied by a
+//! database trigger; a shared app has none.
 //!
 //! **Routes.** A customer owner says which of the engagement's instances may use which resource of which connection
 //! (`PUT …/engagements/{id}/routes`, the whole list): the route copies the instance's engagement, provider and team
@@ -288,16 +289,16 @@ pub async fn store_grant(
     if taken {
         return Err(ConnectionError::WorkspaceTaken);
     }
-    // the index decides a race between two orgs completing at once
-    let id: Uuid = sqlx::query_scalar(
+    // the index decides a race between two orgs completing at once; the owning provider is the app's (trigger)
+    let (id, owner): (Uuid, Option<Uuid>) = sqlx::query_as(
         "INSERT INTO connections (org_id, kind, external_account_id, display_name, provider_app_id, scopes, status, \
            installed_by, app_user_ref, last_verified_at) \
          VALUES ($1, $2::connection_kind, $3, $4, $5, $6, 'active', $7, $8, now()) \
          ON CONFLICT (kind, external_account_id, org_id, coalesce(provider_app_id, '00000000-0000-0000-0000-000000000000'::uuid)) \
          DO UPDATE SET display_name = EXCLUDED.display_name, scopes = EXCLUDED.scopes, status = 'active', \
            revoked_at = NULL, installed_by = EXCLUDED.installed_by, app_user_ref = EXCLUDED.app_user_ref, \
-           last_verified_at = now(), last_error = NULL \
-         RETURNING id",
+           owner_provider_id = EXCLUDED.owner_provider_id, last_verified_at = now(), last_error = NULL \
+         RETURNING id, owner_provider_id",
     )
     .bind(claimed.org)
     .bind(claimed.tool.as_str())
@@ -320,7 +321,7 @@ pub async fn store_grant(
         kek,
         id,
         claimed.tool.as_str(),
-        None,
+        owner,
         &Credential {
             access: grant.credential.clone(),
             refresh: grant.refresh.clone(),
