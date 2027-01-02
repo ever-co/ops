@@ -557,7 +557,8 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
 
 - **`GET /rt/sse?topics=a,b`** (a session — customer, provider or staff; keys `403 key_not_allowed`; at most 20
   topics, `422` when missing or malformed; ids are canonicalised, so an upper-case id names the same topic). Through
-  the web app's same-origin proxy (`/rt/*`), which streams the answer. At most 5 streams per person
+  the web app's same-origin proxy (`/rt/*`), which streams the answer and closes the API's side as soon as the browser
+  goes away. At most 5 streams per person
   (`429 too_many_streams`) and 1 000 per process (`503`).
 - **Authorisation per topic** against the session, the spec table only: `org:{org}:{instances,approvals,diary,hours,
   connections,trial,members}` — a member of the org (`exports`: the owner); `user:{usr}:notifications` — that user;
@@ -655,21 +656,24 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
   one per agent for Linear, GitHub and Telegram, one Slack app for all — with the agent they speak for, the name buyers
   see (never "Ever Ops") and their credentials. Credentials are write-only: sealed under the connectors key
   (`EVER_OPS_CONNECTORS_KEK`) bound to `tool | app_key`, never returned (`has_secrets` only); the app role may read an
-  app's public face only (a column grant on `id, tool, app_key, display_name`).
+  app's public face only (a column grant on `id, tool, app_key, display_name`). An app somebody connected keeps its
+  agent (`422 validation` on `agent_slug`; a trigger also keeps its tool, key, identity mode and owning provider).
 - **Connect (customer owner, in person).** `POST /v1/client/orgs/{org}/connections/start {tool, app_key}` mints a
   single-use `state` (32 random bytes; the row keeps its SHA-256, the owner, the app; 10 minutes) and the tool's consent
   URL (Linear: `actor=app`, the agent's own app user). `POST /v1/client/connections/complete {state, code}` — the same
   owner: the state is consumed first (compare-and-set, single use even if the exchange fails), the plugin exchanges the
-  code, the credential is sealed in `connection_secrets` (a data key per row under the connectors key, bound to the
-  connection, the tool and the owning provider) and the connection is `active` (`201`). A used, expired or another
-  person's state is `422 state_invalid`. An app's active install in a tool workspace belongs to one organization (a
+  code and checks the granted scopes (Linear: `write`, `app:assignable` and `app:mentionable`, else
+  `502 connection_failed`), the credential is sealed in `connection_secrets` (a data key per row under the connectors
+  key, bound to the connection, the tool and the owning provider — the app's, copied by a trigger; none for a shared
+  app) and the connection is `active` (`201`). A used, expired or another person's state is `422 state_invalid`. An app's active install in a tool workspace belongs to one organization (a
   unique index; ingress resolves an event's org from the app and the workspace): another organization completing it is
   `409 workspace_connected`, which names nobody. `GET /v1/client/orgs/{org}/connections` lists them (never a
   credential).
 - **Routes.** `GET` / `PUT /v1/client/engagements/{id}/routes` (`PUT`: an owner, the whole list; left out =
   deactivated, never deleted): which of the engagement's instances may use which resource (a Linear team id, a channel,
   `owner/repo`) of which active connection of the same org; `listen` is `addressed` (default) or `ambient`. The route
-  copies the instance's engagement, provider and team (database trigger).
+  copies the instance's engagement, provider and team (database trigger). A connection through a provider's branded app
+  is routed to that provider's instances only (`422 connection_refused`).
 - **Ingress (gateway role).** `POST /v1/webhooks/{tool}/{app_key}[/…]` (and `/hooks/…`): the app's plugin verifies the
   signature over the raw bytes first (Linear: `Linear-Signature` = HMAC-SHA256 hex, `webhookTimestamp` within 60 s) —
   before anything but the app itself is read — then the raw body is sealed for 72 h (`raw_payloads`, the only place an
@@ -681,7 +685,9 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
   `400 bad_request`, `404 not_found` (unknown app) / `feature_disabled` (tool off), `503 not_configured` (no connectors
   key) / `unavailable` (database: the tool retries). Our own app user's changes are echoes (ignored). Linear's dedupe
   id is `Linear-Delivery` (hashed when over 64 characters or unusual; the body's SHA-256 without it — never
-  `webhookId`, which names the webhook).
+  `webhookId`, which names the webhook). A Linear agent session on an issue (`created`, `prompted`) is
+  `tracker.agent_session`, addressed to the app user it belongs to; its actor is the follow-up's author, or the person
+  responsible for the session.
 - **Executing on Linear.** Every write stays inside the action's target: the issue is the target's item (a payload
   `issue_ref` that differs is refused, never followed) and Linear must confirm it is in the target's team (issue ids
   span the workspace; a route names a team) — else `target_outside_route`; `tracker.create_issue` goes to the target's
@@ -702,9 +708,18 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
   request path calls it, or a connector's `execute`, yet: an agent's actions arrive over the instance link, which is not
   built. The kinds are derived by
   the gateway from the operation and its target (`ever_ops_connector_api::action::kind_of`) — never what a machine
-  claims: hard blocks (connection, routes, support, the release's `forbidden` and the class-F floor, merge switch,
-  secrets, own-message retracts, suspended, frozen, foreign branded connection, deploy environment), class C
+  claims: an edit has the kind of the message it rewrites, from the gateway's own record of it. Hard blocks (secrets
+  first, so a leak is reported whatever else is wrong; connection, routes, support, the release's `forbidden` and the
+  class-F floor, merge switch, edits and deletions of anything but our own messages, suspended, frozen, foreign branded
+  connection, deploy environment, an operator posting as an automated agent, a system post that is not one of the
+  gateway's fixed templates), class C
   (`pr.merge`, `deploy.production`: the client's approval every time; an operated agent's operator first; the one
   exception an automated agent under a current `no_gate` waiver with a standing consent for that environment), then the
   gate modes with their waivers (`provider_decides` trusts only R/G kinds, never a deploy or a merge; operated agents
-  always go to their operator). Property tests sweep every operation × target × agent × gate configuration.
+  always go to their operator). Property tests sweep every operation × target × agent × poster × gate configuration.
+- **What the database keeps** (migration `…003700`): an action names an operator only for an operated agent, and one of
+  the instance's provider (a `blocked` action may name one for an automated agent: the record of the refusal); the task
+  of a binding, a delivery or an action is the instance's own, and the event it names its customer's; an action moves
+  only along the state machine of gateway spec §5.3, a final one never changes, and its operator, task, origin and
+  approval are fixed when it is stored; a tool user linked to a customer member is a member of the connection's
+  organization.

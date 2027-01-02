@@ -108,10 +108,11 @@ fn valid_key(key: &str) -> bool {
             .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || *c == b'-')
 }
 
-/// Registers or updates a shared app (staff). Returns its view.
+/// Registers or updates a shared app (staff). Returns its view. An app somebody connected keeps the agent it speaks for:
+/// another agent would answer in every workspace that installed it.
 ///
 /// # Errors
-/// Invalid fields, an unknown agent, a database failure.
+/// Invalid fields, an unknown agent, another agent for an app with connections, a database failure.
 pub async fn register(
     conn: &mut PgConnection,
     kek: &SealKey,
@@ -163,6 +164,22 @@ pub async fn register(
             ));
         }
     };
+    let keeps: bool = sqlx::query_scalar(
+        "/* tenancy: staff read every app; only whether it has a connection is returned */ \
+         SELECT EXISTS (SELECT 1 FROM provider_apps a JOIN connections c ON c.provider_app_id = a.id \
+           WHERE a.tool = $1 AND a.app_key = $2 AND a.agent_profile_id IS DISTINCT FROM $3)",
+    )
+    .bind(tool.as_str())
+    .bind(&r.app_key)
+    .bind(agent)
+    .fetch_one(&mut *conn)
+    .await?;
+    if keeps {
+        return Err(AppError::Invalid(
+            "agent_slug",
+            "the app has connections: it keeps the agent it speaks for".to_owned(),
+        ));
+    }
     let sealed: Option<Sealed> = match &r.secrets {
         Some(s) => Some(seal_app(kek, tool.as_str(), &r.app_key, s)?),
         None => None,

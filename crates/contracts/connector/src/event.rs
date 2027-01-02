@@ -373,6 +373,18 @@ pub enum Payload {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         parent_comment_id: Option<String>,
     },
+    /// A session the tool opened for the agent on an issue (a delegation, a mention), or a follow-up in it.
+    AgentSession {
+        /// The session's id.
+        session_id: String,
+        /// The issue.
+        issue: TrackerIssue,
+        /// What the person wrote (`prompted`), or the context the tool wrote for the session (`created`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        prompt: Option<String>,
+        /// `created` or `prompted`.
+        action: String,
+    },
     /// A pull request.
     CodePullRequest {
         /// `owner/name`.

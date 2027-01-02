@@ -581,13 +581,19 @@ async fn the_at_handle_slot_rewrites_old_ever_now_urls_and_nothing_else() -> any
         at_handle_expected(cases, |r| r.1)
     );
 
+    // the slot, and every slot added after it
+    let pending: Vec<i64> = MIGRATOR
+        .iter()
+        .map(|m| m.version)
+        .filter(|v| *v >= AT_HANDLE_SLOT)
+        .collect();
     let refused = ever_ops_db::migrate(&owner, BackupAck::None).await;
     assert!(
-        matches!(refused, Err(DbError::BackupRequired(ref v)) if v == &[AT_HANDLE_SLOT]),
-        "only the slot is pending, and a database with data needs --i-have-a-backup: {refused:?}"
+        matches!(refused, Err(DbError::BackupRequired(ref v)) if *v == pending),
+        "the slot is pending, and a database with data needs --i-have-a-backup: {refused:?}"
     );
     let report = ever_ops_db::migrate(&owner, BackupAck::Confirmed).await?;
-    assert_eq!(report.applied_now, [AT_HANDLE_SLOT], "the slot applies");
+    assert_eq!(report.applied_now, pending, "the slot applies");
     ever_ops_db::ensure_up_to_date(&owner).await?;
     owner.close().await;
     let after = at_handle_urls(&mut conn, cases).await?;

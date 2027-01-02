@@ -56,6 +56,9 @@ const DELIVERY_ID_MAX: usize = 64;
 /// The scopes the app asks for (§6.4).
 pub const SCOPES: &str = "read,write,issues:create,comments:create,app:assignable,app:mentionable";
 
+/// The scopes an install must grant: without them the agent cannot write, be assigned or be mentioned as itself (§6.4).
+pub const REQUIRED_SCOPES: [&str; 3] = ["write", "app:assignable", "app:mentionable"];
+
 /// Where Linear is (overridable for the local double).
 #[derive(Debug, Clone)]
 pub struct LinearConfig {
@@ -363,6 +366,37 @@ fn signature_ok(secret: &str, signature: &str, body: &[u8]) -> bool {
     mac.verify_slice(&expected).is_ok()
 }
 
+/// The scopes a token answer names: one string, or a list (the apps Linear registered before December 2023).
+fn granted_scopes(answer: &Value) -> Vec<String> {
+    let words = |s: &str| -> Vec<String> {
+        s.split([',', ' '])
+            .filter(|x| !x.is_empty())
+            .map(ToOwned::to_owned)
+            .collect()
+    };
+    match answer.get("scope") {
+        Some(Value::String(s)) => words(s),
+        Some(Value::Array(list)) => list
+            .iter()
+            .filter_map(Value::as_str)
+            .flat_map(words)
+            .collect(),
+        _ => Vec::new(),
+    }
+}
+
+/// The team an issue belongs to.
+fn team_of(issue: &Value) -> String {
+    text(issue, "teamId")
+        .or_else(|| {
+            issue
+                .pointer("/team/id")
+                .and_then(Value::as_str)
+                .map(ToOwned::to_owned)
+        })
+        .unwrap_or_default()
+}
+
 fn issue_of(data: &Value) -> TrackerIssue {
     let state = data
         .get("state")
@@ -456,14 +490,26 @@ impl ConnectorPlugin for Linear {
         let from = body.get("updatedFrom").cloned().unwrap_or(Value::Null);
         let org = text(&body, "organizationId")
             .ok_or_else(|| IngestError::Malformed("no organizationId".to_owned()))?;
-        let actor_v = body.get("actor").cloned().unwrap_or(Value::Null);
+        // an agent session names no `actor`: the follow-up's author, or the person responsible for the session
+        let (actor_v, actor_type) = if kind_of_body == "AgentSessionEvent" {
+            let person = body
+                .pointer("/agentActivity/user")
+                .or_else(|| body.pointer("/agentSession/creator"))
+                .filter(|p| p.is_object());
+            (person, person.map(|_| "user".to_owned()))
+        } else {
+            let actor = body.get("actor");
+            (actor, actor.and_then(|a| text(a, "type")))
+        };
         let actor = ExternalActor {
-            external_id: text(&actor_v, "id"),
-            display_name: text(&actor_v, "name").unwrap_or_else(|| "Linear".to_owned()),
-            is_bot: text(&actor_v, "type").is_some_and(|t| t != "user"),
+            external_id: actor_v.and_then(|a| text(a, "id")),
+            display_name: actor_v
+                .and_then(|a| text(a, "name"))
+                .unwrap_or_else(|| "Linear".to_owned()),
+            is_bot: actor_type.as_deref().is_some_and(|t| t != "user"),
             // a person acting in the organization's own webhook is one of its users (Linear has no external
             // members; guests are scoped to teams the webhook does not widen)
-            workspace_member: text(&actor_v, "type").as_deref() == Some("user"),
+            workspace_member: actor_type.as_deref() == Some("user"),
         };
         if actor
             .external_id
@@ -512,13 +558,7 @@ impl ConnectorPlugin for Linear {
         match kind_of_body.as_str() {
             "Issue" => {
                 let mut issue = issue_of(&data);
-                let team = text(&data, "teamId")
-                    .or_else(|| {
-                        data.pointer("/team/id")
-                            .and_then(Value::as_str)
-                            .map(ToOwned::to_owned)
-                    })
-                    .unwrap_or_default();
+                let team = team_of(&data);
                 if let Some(obj) = from.as_object() {
                     issue.changed_fields = obj.keys().cloned().collect();
                 }
@@ -609,14 +649,7 @@ impl ConnectorPlugin for Linear {
                 if issue.issue_id.is_empty() {
                     issue.issue_id = text(&data, "issueId").unwrap_or_default();
                 }
-                let team = text(&issue_v, "teamId")
-                    .or_else(|| {
-                        issue_v
-                            .pointer("/team/id")
-                            .and_then(Value::as_str)
-                            .map(ToOwned::to_owned)
-                    })
-                    .unwrap_or_default();
+                let team = team_of(&issue_v);
                 let body_text = text(&data, "body").unwrap_or_default();
                 let mentioned: Vec<String> = ctx
                     .agent_user_ids
@@ -636,6 +669,48 @@ impl ConnectorPlugin for Linear {
                     parent_comment_id: text(&data, "parentId"),
                 };
                 events.push(base(kind, team, &issue, payload, mentioned));
+            }
+            "AgentSessionEvent" => {
+                if action != "created" && action != "prompted" {
+                    return Ok(IngressOutcome::Ignored {
+                        reason: "only a new agent session or a follow-up in one is routed",
+                    });
+                }
+                let session = body.get("agentSession").cloned().unwrap_or(Value::Null);
+                let session_id = text(&session, "id")
+                    .ok_or_else(|| IngestError::Malformed("no agentSession".to_owned()))?;
+                let issue_v = session.get("issue").cloned().unwrap_or(Value::Null);
+                let issue = issue_of(&issue_v);
+                if issue.issue_id.is_empty() {
+                    return Ok(IngressOutcome::Ignored {
+                        reason: "an agent session outside an issue has no team to route",
+                    });
+                }
+                // it addresses the app user it belongs to, when that is one of ours
+                let addressed: Vec<String> = text(&body, "appUserId")
+                    .into_iter()
+                    .filter(|u| ctx.agent_user_ids.contains(u))
+                    .collect();
+                let prompt = if action == "prompted" {
+                    body.pointer("/agentActivity/content/body")
+                        .and_then(Value::as_str)
+                        .map(ToOwned::to_owned)
+                } else {
+                    text(&body, "promptContext")
+                };
+                let payload = Payload::AgentSession {
+                    session_id,
+                    issue: issue.clone(),
+                    prompt,
+                    action: action.clone(),
+                };
+                events.push(base(
+                    EventKind::TrackerAgentSession,
+                    team_of(&issue_v),
+                    &issue,
+                    payload,
+                    addressed,
+                ));
             }
             "OAuthApp" | "OAuthAppRevoked" => {
                 events.push(NormalisedEvent {
@@ -910,14 +985,17 @@ impl ConnectorPlugin for Linear {
                 now.checked_add(time::Duration::seconds(s))
                     .or((s < 0).then_some(now))
             });
-        let scopes = text(&body, "scope")
-            .map(|s| {
-                s.split([',', ' '])
-                    .filter(|x| !x.is_empty())
-                    .map(ToOwned::to_owned)
-                    .collect()
-            })
-            .unwrap_or_default();
+        let scopes = granted_scopes(&body);
+        let missing: Vec<&str> = REQUIRED_SCOPES
+            .into_iter()
+            .filter(|r| !scopes.iter().any(|s| s == r))
+            .collect();
+        if !missing.is_empty() {
+            return Err(ExecError::Refused {
+                code: "scopes_missing".to_owned(),
+                detail: format!("the install did not grant {}", missing.join(", ")),
+            });
+        }
         let credential = Secret::new(token);
         let who = self
             .graphql(
@@ -1045,7 +1123,8 @@ mod tests {
         Json(json!({ "data": data }))
     }
 
-    /// The token endpoint: the code names the answer (`year`, `forever`, `flood` — 10 MiB and more, no length).
+    /// The token endpoint: the code names the answer (`year`, `forever`, `flood` — 10 MiB and more, no length — and the
+    /// scopes: `narrow`, `list`, `silent`).
     async fn token(body: String) -> axum::response::Response {
         use axum::response::IntoResponse as _;
         let expires_in = if body.contains("code=forever") {
@@ -1059,7 +1138,16 @@ mod tests {
             return axum::body::Body::from_stream(futures_util::stream::iter(chunks))
                 .into_response();
         }
-        Json(json!({ "access_token": "lin_oauth_unit", "expires_in": expires_in, "scope": "read,write" }))
+        let scope = if body.contains("code=narrow") {
+            json!("read write app:mentionable")
+        } else if body.contains("code=list") {
+            json!(["read", "write", "app:assignable", "app:mentionable"])
+        } else if body.contains("code=silent") {
+            Value::Null
+        } else {
+            json!("read write app:assignable app:mentionable")
+        };
+        Json(json!({ "access_token": "lin_oauth_unit", "expires_in": expires_in, "scope": scope }))
             .into_response()
     }
 
@@ -1317,8 +1405,11 @@ mod tests {
         })
     }
 
-    /// The idempotency keys of a signed delivery of `body` (with `delivery` as `Linear-Delivery`).
-    fn keys(body: &Value, delivery: Option<&str>) -> Result<Vec<String>, IngestError> {
+    /// The agent's app user in the tests' workspace.
+    const AGENT: &str = "lin-agent";
+
+    /// Takes in a signed delivery of `body` (with `delivery` as `Linear-Delivery`).
+    fn ingest(body: &Value, delivery: Option<&str>) -> Result<IngressOutcome, IngestError> {
         let raw = body.to_string().into_bytes();
         let mut headers = BTreeMap::new();
         headers.insert("linear-signature".to_owned(), sign(SECRET, &raw));
@@ -1334,7 +1425,7 @@ mod tests {
             webhook_secret: Some(Secret::new(SECRET)),
             ..AppSecrets::default()
         };
-        let agents = ["lin-agent".to_owned()];
+        let agents = [AGENT.to_owned()];
         let ctx = AppContext {
             app_key: "fx",
             secrets: &secrets,
@@ -1343,7 +1434,12 @@ mod tests {
             now: OffsetDateTime::now_utc(),
         };
         let linear = Linear::new(&LinearConfig::default()).map_err(IngestError::Malformed)?;
-        Ok(match linear.ingest(&ctx, &req)? {
+        linear.ingest(&ctx, &req)
+    }
+
+    /// The idempotency keys of a signed delivery.
+    fn keys(body: &Value, delivery: Option<&str>) -> Result<Vec<String>, IngestError> {
+        Ok(match ingest(body, delivery)? {
             IngressOutcome::Events(e) => e.into_iter().map(|e| e.idempotency_key).collect(),
             _ => Vec::new(),
         })
@@ -1439,6 +1535,128 @@ mod tests {
             .exchange_code(&secrets, "forever", "https://m.example/cb")
             .await?;
         assert_eq!(forever.expires_at, None);
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn an_install_grants_what_the_agent_needs() -> R {
+        let (linear, _) = linear().await?;
+        let secrets = AppSecrets {
+            client_id: Some("c".to_owned()),
+            client_secret: Some(Secret::new("s")),
+            ..AppSecrets::default()
+        };
+        // one string, or a list
+        for code in ["year", "list"] {
+            let grant = linear
+                .exchange_code(&secrets, code, "https://m.example/cb")
+                .await?;
+            assert_eq!(
+                grant.scopes,
+                ["read", "write", "app:assignable", "app:mentionable"],
+                "{code}"
+            );
+        }
+        for (code, missing) in [
+            ("narrow", "app:assignable"),
+            ("silent", "write, app:assignable, app:mentionable"),
+        ] {
+            let r = linear
+                .exchange_code(&secrets, code, "https://m.example/cb")
+                .await;
+            assert!(
+                matches!(&r, Err(ExecError::Refused { code, detail })
+                    if code == "scopes_missing" && detail.ends_with(&format!("grant {missing}"))),
+                "{code}: {r:?}"
+            );
+        }
+        Ok(())
+    }
+
+    /// A session of `app_user` on an issue of `team-eng`, started by `creator`.
+    fn session(action: &str, app_user: &str, creator: &str) -> Value {
+        json!({
+            "type": "AgentSessionEvent", "action": action, "organizationId": "lin-org", "appUserId": app_user,
+            "webhookTimestamp": OffsetDateTime::now_utc().unix_timestamp() * 1000, "webhookId": "hook-1", "promptContext": "<issue>ENG-7</issue>",
+            "agentSession": {
+                "id": "session-1", "appUserId": app_user, "creator": { "id": creator, "name": "Dana" },
+                "comment": { "id": "comment-1", "body": "the thread's first comment" },
+                "issue": { "id": "issue-7", "identifier": "ENG-7", "title": "Fix login", "teamId": "team-eng",
+                           "team": { "id": "team-eng" }, "url": "https://linear.example/ENG-7" }
+            }
+        })
+    }
+
+    #[test]
+    fn an_agent_session_addresses_the_agent_it_belongs_to() -> Result<(), IngestError> {
+        let one = |body: &Value| -> Result<NormalisedEvent, IngestError> {
+            match ingest(body, Some("dlv-s"))? {
+                IngressOutcome::Events(mut e) if e.len() == 1 => Ok(e.remove(0)),
+                other => Err(IngestError::Malformed(format!("{other:?}"))),
+            }
+        };
+        let created = one(&session("created", AGENT, "person-1"))?;
+        assert_eq!(created.kind, EventKind::TrackerAgentSession);
+        assert_eq!(created.addressed, [AGENT]);
+        assert_eq!(created.conversation.conversation, "team-eng");
+        assert_eq!(created.conversation.thread.as_deref(), Some("issue-7"));
+        assert_eq!(created.actor.external_id.as_deref(), Some("person-1"));
+        assert!(created.actor.workspace_member && !created.actor.is_bot);
+        assert!(
+            matches!(&created.payload, Payload::AgentSession { session_id, issue, prompt, action }
+                if session_id == "session-1" && issue.title == "Fix login" && action == "created"
+                    && prompt.as_deref() == Some("<issue>ENG-7</issue>")),
+            "{:?}",
+            created.payload
+        );
+
+        // a follow-up is its author's, and its text is the follow-up
+        let mut follow_up = session("prompted", AGENT, "person-1");
+        follow_up["agentActivity"] = json!({ "id": "activity-1", "user": { "id": "person-2", "name": "Sam" },
+            "content": { "type": "prompt", "body": "also fix the logout" } });
+        let prompted = one(&follow_up)?;
+        assert_eq!(prompted.actor.external_id.as_deref(), Some("person-2"));
+        assert!(
+            matches!(&prompted.payload, Payload::AgentSession { prompt, action, .. }
+                if action == "prompted" && prompt.as_deref() == Some("also fix the logout")),
+            "{:?}",
+            prompted.payload
+        );
+
+        // another app's session is an event, addressed to nobody; one without a person names none
+        assert!(
+            one(&session("created", "someone-else", "person-1"))?
+                .addressed
+                .is_empty()
+        );
+        let mut nobody = session("created", AGENT, "person-1");
+        nobody["agentSession"]["creator"] = Value::Null;
+        let nobody = one(&nobody)?;
+        assert!(nobody.actor.external_id.is_none() && !nobody.actor.workspace_member);
+        Ok(())
+    }
+
+    #[test]
+    fn only_sessions_people_opened_on_an_issue_are_events() -> Result<(), IngestError> {
+        let mut no_issue = session("created", AGENT, "person-1");
+        no_issue["agentSession"]["issue"] = Value::Null;
+        for (body, why) in [
+            (session("updated", AGENT, "person-1"), "another action"),
+            (session("created", AGENT, AGENT), "opened by our own agent"),
+            (no_issue, "outside an issue"),
+        ] {
+            let got = ingest(&body, Some("dlv-s"))?;
+            assert!(
+                matches!(got, IngressOutcome::Ignored { .. }),
+                "{why}: {got:?}"
+            );
+        }
+        let mut no_session = session("created", AGENT, "person-1");
+        no_session["agentSession"] = Value::Null;
+        assert!(matches!(
+            ingest(&no_session, Some("dlv-s")),
+            Err(IngestError::Malformed(_))
+        ));
         Ok(())
     }
 }
