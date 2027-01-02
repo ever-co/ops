@@ -557,7 +557,8 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
 
 - **`GET /rt/sse?topics=a,b`** (a session — customer, provider or staff; keys `403 key_not_allowed`; at most 20
   topics, `422` when missing or malformed; ids are canonicalised, so an upper-case id names the same topic). Through
-  the web app's same-origin proxy (`/rt/*`), which streams the answer. At most 5 streams per person
+  the web app's same-origin proxy (`/rt/*`), which streams the answer and closes the API's side as soon as the browser
+  goes away. At most 5 streams per person
   (`429 too_many_streams`) and 1 000 per process (`503`).
 - **Authorisation per topic** against the session, the spec table only: `org:{org}:{instances,approvals,diary,hours,
   connections,trial,members}` — a member of the org (`exports`: the owner); `user:{usr}:notifications` — that user;

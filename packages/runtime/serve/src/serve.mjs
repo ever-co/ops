@@ -22,6 +22,7 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { extname, resolve, sep } from "node:path";
 import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { sessionCookieName, sessionFrom, setCookie } from "./cookies.mjs";
 import { inlineDecision, stylesheetHrefs } from "./css-inline.mjs";
 import { createMetrics, routeGroup } from "./metrics.mjs";
@@ -98,6 +99,26 @@ function redirect(res, location, cookies = []) {
   const headers = { location, "cache-control": "no-store" };
   if (cookies.length) headers["set-cookie"] = cookies;
   send(res, 303, "", headers);
+}
+
+/**
+ * Aborts when the browser goes away before its answer is complete. A read follows it at once: an API stream nobody
+ * reads would otherwise stay open, with its database work and its place in the person's stream limit. A write is
+ * left to finish (closing a tab does not undo what the person just sent); only its answer is dropped.
+ */
+function browserGone(res) {
+  const gone = new AbortController();
+  res.on("close", () => {
+    if (!res.writableFinished) gone.abort();
+  });
+  return gone.signal;
+}
+
+/** Streams a body to the browser. Either side ending early ends the other; the error is the caller's to handle. */
+async function stream(body, res, gone) {
+  if (gone.aborted) await body?.cancel(gone.reason);
+  else if (body) await pipeline(Readable.fromWeb(body), res);
+  else res.end();
 }
 
 /**
@@ -196,7 +217,7 @@ export async function startServer({ appDir, kind, service }) {
     return css;
   }
 
-  async function proxy(req, res, url) {
+  async function proxy(req, res, url, gone) {
     const headers = {};
     for (const [k, v] of Object.entries(req.headers)) if (!HOP_BY_HOP.has(k)) headers[k] = v;
     const session = sessionFrom(req.headers.cookie, kind);
@@ -209,17 +230,17 @@ export async function startServer({ appDir, kind, service }) {
       headers,
       body: hasBody ? Readable.toWeb(req) : undefined,
       duplex: hasBody ? "half" : undefined,
+      signal: hasBody ? undefined : gone,
     });
     const out = {};
     upstream.headers.forEach((v, k) => {
       if (!["content-encoding", "content-length", "transfer-encoding", "set-cookie"].includes(k)) out[k] = v;
     });
     res.writeHead(upstream.status, out);
-    if (upstream.body) Readable.fromWeb(upstream.body).pipe(res);
-    else res.end();
+    await stream(upstream.body, res, gone);
   }
 
-  async function handle(req, res) {
+  async function handle(req, res, gone) {
     const url = new URL(req.url ?? "/", "http://internal");
     const path = url.pathname;
     for (const [k, v] of Object.entries(securityHeaders())) res.setHeader(k, v);
@@ -252,7 +273,7 @@ export async function startServer({ appDir, kind, service }) {
       if (stored) cookies.push(setCookie("ops_theme", stored, { secure, maxAge: 31536000, httpOnly: false }));
       return redirect(res, hop.location, cookies);
     }
-    if (path === "/mcp" || API_PREFIXES.some((p) => path.startsWith(p))) return proxy(req, res, url);
+    if (path === "/mcp" || API_PREFIXES.some((p) => path.startsWith(p))) return proxy(req, res, url, gone);
 
     if (path === "/sign-in" && req.method === "POST") {
       const ip = clientIp(req);
@@ -356,6 +377,7 @@ export async function startServer({ appDir, kind, service }) {
         headers,
         body: hasBody ? Readable.toWeb(req) : undefined,
         duplex: hasBody ? "half" : undefined,
+        signal: hasBody ? undefined : gone,
       }),
     );
     const out = {};
@@ -380,12 +402,14 @@ export async function startServer({ appDir, kind, service }) {
       return send(res, response.status, html, out);
     }
     res.writeHead(response.status, out);
-    if (response.body) Readable.fromWeb(response.body).pipe(res);
-    else res.end();
+    await stream(response.body, res, gone);
   }
 
   const server = createServer((req, res) => {
-    handle(req, res).catch((err) => {
+    const gone = browserGone(res);
+    handle(req, res, gone).catch((err) => {
+      // a closed tab is not a failure, and nobody is left to answer
+      if (gone.aborted && (err === gone.reason || err?.code === "ERR_STREAM_PREMATURE_CLOSE")) return;
       // an activation link's token is a credential: the log names the page, never the link
       const shown = (req.url ?? "").replace(/\/activate\/[^/?#]+/, "/activate/<token>");
       console.error(`${service}: ${req.method} ${shown} failed:`, err);
