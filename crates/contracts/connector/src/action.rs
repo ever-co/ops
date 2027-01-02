@@ -307,6 +307,9 @@ pub struct KindFacts {
     pub production_env: bool,
     /// A Linear agent activity of type `response` (else a progress note).
     pub activity_is_response: bool,
+    /// For an edit: the kind the edited message was posted under, from the gateway's own record of it (`None`: no such
+    /// record).
+    pub edited_kind: Option<&'static str>,
 }
 
 /// The workflow-state types a transition closes an issue with (`issue.close`).
@@ -352,7 +355,16 @@ pub fn kind_of(op: ActionOp, f: KindFacts) -> Option<&'static str> {
                 "message.external"
             }
         }
-        ActionOp::ChatEdit | ActionOp::ChatDelete => "message.retract",
+        // an edit is checked again as the message it rewrites, in the conversation as it is now. An acknowledgement is a
+        // fixed template: new words in its place are a reply. Without a record it stays a retract, which the policy
+        // gate refuses for an edit
+        ActionOp::ChatEdit => match f.edited_kind {
+            Some("message.external") => "message.external",
+            Some("message.post") => message("message.post"),
+            Some("message.reply" | "message.ack") => message("message.reply"),
+            _ => "message.retract",
+        },
+        ActionOp::ChatDelete => "message.retract",
         ActionOp::TrackerComment => {
             if f.own_ticket {
                 "comment.progress"
@@ -415,14 +427,23 @@ mod tests {
     fn every_facts() -> Vec<KindFacts> {
         let mut out = Vec::new();
         for bits in 0u8..64 {
-            out.push(KindFacts {
-                own_ticket: bits & 1 != 0,
-                to_closed_state: bits & 2 != 0,
-                recipient_is_member: bits & 4 != 0,
-                external_conversation: bits & 8 != 0,
-                production_env: bits & 16 != 0,
-                activity_is_response: bits & 32 != 0,
-            });
+            for edited_kind in [
+                None,
+                Some("message.reply"),
+                Some("message.external"),
+                Some("deploy.production"),
+                Some("not.a.kind"),
+            ] {
+                out.push(KindFacts {
+                    own_ticket: bits & 1 != 0,
+                    to_closed_state: bits & 2 != 0,
+                    recipient_is_member: bits & 4 != 0,
+                    external_conversation: bits & 8 != 0,
+                    production_env: bits & 16 != 0,
+                    activity_is_response: bits & 32 != 0,
+                    edited_kind,
+                });
+            }
         }
         out
     }
@@ -489,6 +510,41 @@ mod tests {
         assert!(ActionOp::SystemDisclose.supported_by(Tool::Linear));
         assert!(!ActionOp::ChatReply.supported_by(Tool::Linear));
         assert!(ActionOp::TrackerComment.supported_by(Tool::Github));
+    }
+
+    #[test]
+    fn an_edit_has_the_kind_of_the_message_it_rewrites_and_a_deletion_is_a_retract() {
+        let of = |op, edited_kind, external_conversation| {
+            kind_of(
+                op,
+                KindFacts {
+                    external_conversation,
+                    edited_kind,
+                    ..KindFacts::default()
+                },
+            )
+        };
+        for (original, inside, outside) in [
+            (Some("message.reply"), "message.reply", "message.external"),
+            (Some("message.post"), "message.post", "message.external"),
+            (
+                Some("message.external"),
+                "message.external",
+                "message.external",
+            ),
+            // new words in the place of a fixed template are a reply
+            (Some("message.ack"), "message.reply", "message.external"),
+            // no record, or none a chat message can have
+            (None, "message.retract", "message.retract"),
+            (Some("issue.close"), "message.retract", "message.retract"),
+        ] {
+            let edit = ActionOp::ChatEdit;
+            assert_eq!(of(edit, original, false), Some(inside), "{original:?}");
+            assert_eq!(of(edit, original, true), Some(outside), "{original:?}");
+            let delete = ActionOp::ChatDelete;
+            assert_eq!(of(delete, original, false), Some("message.retract"));
+            assert_eq!(of(delete, original, true), Some("message.retract"));
+        }
     }
 
     #[test]
