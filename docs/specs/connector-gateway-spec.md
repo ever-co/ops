@@ -344,7 +344,7 @@ mapped, else `external`).
 | `tracker.issue_assigned` **T** · `tracker.issue_unassigned` | assignee/delegate set to / removed from our agent |
 | `tracker.issue_state_changed` | workflow state change (`from`/`to` with `state_type`) |
 | `tracker.issue_commented` · `tracker.comment_mention` **T** | comments; comments mentioning our agent |
-| `tracker.agent_session` **T** | Linear `AgentSessionEvent` created/prompted (verify) |
+| `tracker.agent_session` **T** | Linear `AgentSessionEvent` created/prompted, on an issue |
 | `code.pr_opened` · `code.pr_updated` · `code.pr_closed` · `code.pr_merged` | `pull_request` opened / synchronize+edited / closed unmerged / closed merged |
 | `code.review_requested` **T** · `code.review_submitted` **T** (our PRs) · `code.review_comment` · `code.pr_comment` · `code.mention` **T** | `pull_request.review_requested`, `pull_request_review`, `pull_request_review_comment/_thread`, `issue_comment` on PRs, `@<bot-login>` |
 | `code.ci_completed` **T** (our red PR) · `code.push` · `code.repo_access_changed` | `check_suite`/`workflow_run`/`status`; `push`; `installation_repositories`, `repository` |
@@ -368,7 +368,7 @@ TrackerIssue    { issue_id, identifier: Option<String> /* ENG-123 */, title, des
                   url, changed_fields: Vec<String>, from_state: Option<StateRef>, to_state: Option<StateRef> }
 StateRef        { id, name, state_type /* triage|backlog|unstarted|started|review|completed|canceled */ }
 TrackerComment  { issue: TrackerIssue, comment_id, body, parent_comment_id: Option<String> }
-AgentSession    { session_id, issue: TrackerIssue, prompt: Option<String>, action }
+AgentSession    { session_id, issue: TrackerIssue, prompt: Option<String> /* what the person wrote; created: the tool's context */, action }
 CodePullRequest { repo /* owner/name */, number, title, body: Option<String>, head_ref, head_sha, base_ref, draft,
                   author: Actor, url, opened_by_us: bool, requested_reviewers: Vec<Actor> }
 CodeReview      { pr: CodePullRequest, review_id, state, body: Option<String> }

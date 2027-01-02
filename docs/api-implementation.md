@@ -661,7 +661,8 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
   single-use `state` (32 random bytes; the row keeps its SHA-256, the owner, the app; 10 minutes) and the tool's consent
   URL (Linear: `actor=app`, the agent's own app user). `POST /v1/client/connections/complete {state, code}` — the same
   owner: the state is consumed first (compare-and-set, single use even if the exchange fails), the plugin exchanges the
-  code, the credential is sealed in `connection_secrets` (a data key per row under the connectors
+  code and checks the granted scopes (Linear: `write`, `app:assignable` and `app:mentionable`, else
+  `502 connection_failed`), the credential is sealed in `connection_secrets` (a data key per row under the connectors
   key, bound to the connection, the tool and the owning provider — the app's, copied by a trigger; none for a shared
   app) and the connection is `active` (`201`). A used, expired or another person's state is `422 state_invalid`. An app's active install in a tool workspace belongs to one organization (a
   unique index; ingress resolves an event's org from the app and the workspace): another organization completing it is
@@ -683,7 +684,9 @@ Sections are api-spec's unless another spec is named. "Not served" means the ope
   `400 bad_request`, `404 not_found` (unknown app) / `feature_disabled` (tool off), `503 not_configured` (no connectors
   key) / `unavailable` (database: the tool retries). Our own app user's changes are echoes (ignored). Linear's dedupe
   id is `Linear-Delivery` (hashed when over 64 characters or unusual; the body's SHA-256 without it — never
-  `webhookId`, which names the webhook).
+  `webhookId`, which names the webhook). A Linear agent session on an issue (`created`, `prompted`) is
+  `tracker.agent_session`, addressed to the app user it belongs to; its actor is the follow-up's author, or the person
+  responsible for the session.
 - **Executing on Linear.** Every write stays inside the action's target: the issue is the target's item (a payload
   `issue_ref` that differs is refused, never followed) and Linear must confirm it is in the target's team (issue ids
   span the workspace; a route names a team) — else `target_outside_route`; `tracker.create_issue` goes to the target's
