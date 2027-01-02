@@ -2469,7 +2469,7 @@ once applied anywhere, comments included** — corrections are new files. File n
 | G1… | `crates/plugins/gateway/migrations/` | schema `gateway` (connector-gateway spec §3.1) |
 
 As built, the set continues after #19 with one file per feature, from `20261101001900_api_auth.sql` to
-`20261101003600_ever_now_at_handle_urls.sql`; the gateway's tables (G1) are the core migration
+`20261101003700_gateway_rules.sql`; the gateway's tables (G1) are the core migration
 `20261101003300_gateway.sql`, and P1 is not built.
 
 Test: `crates/integration-tests/tests/migrations.rs` applies the set to an empty database and to a database at an

@@ -6,11 +6,12 @@
 //!
 //! Evaluation, first match wins:
 //!
-//! 1. **Hard blocks** — the connection not active; a target outside the instance's routes; an operation the tool does
-//!    not support; a kind in the release's `forbidden` list or of class F; `pr.merge` without the engagement's "agent
-//!    may merge"; a payload that matches a secret pattern; retracting a message the agent did not post; the instance
-//!    suspended; its provider frozen; a provider-branded connection of another provider; `deploy.*` to an environment
-//!    the customer did not enable.
+//! 1. **Hard blocks** — a payload that matches a secret pattern (first, so its alert is raised whatever else is wrong);
+//!    the connection not active; a provider-branded connection of another provider; the instance suspended; its provider
+//!    frozen; an operation the tool does not support; a target outside the instance's routes; an operator posting as an
+//!    **automated** agent (§7.7: nobody does); a post of the gateway itself that is none of its fixed templates; an edit
+//!    or a deletion of a message the agent did not post; a kind in the release's `forbidden` list or of class F;
+//!    `pr.merge` without the engagement's "agent may merge"; `deploy.*` to an environment the customer did not enable.
 //! 2. **Class C** — `pr.merge` and `deploy.production` wait for the client's explicit approval each time in every gate
 //!    mode (an operated agent's operator reviews first). The one alternative: `deploy.production` of an **automated**
 //!    agent under `no_gate` (with its current waiver) to an environment the owner gave the standing deploy consent for.
@@ -24,7 +25,9 @@
 //!    under `no_gate` it executes, audited `ungated`.
 //! 4. Otherwise it executes.
 //!
-//! The gateway's own fixed templates (`posted_as = system`: acks, the disclosure) pass only the hard blocks.
+//! The gateway's own fixed templates (`posted_as = system`) pass only the hard blocks. They are the disclosure
+//! (`system.disclose`) and the acknowledgements of §7.5: `chat.ack`, on a tracker a comment on the ticket itself
+//! (`comment.progress`) or an agent activity that is no response (`message.progress`).
 
 use ever_ops_connector_api::action::{ActionOp, PostedAs, class_of};
 
@@ -125,7 +128,7 @@ pub struct Facts {
     pub target_routed: bool,
     /// The tool supports the operation.
     pub tool_supports_op: bool,
-    /// A retract (edit / delete) of a message the agent itself posted.
+    /// The message an edit or a deletion names is one the agent itself posted.
     pub retract_own: bool,
     /// The instance is `suspended` (kill switch).
     pub instance_suspended: bool,
@@ -154,7 +157,7 @@ pub enum BlockReason {
     MergeNotEnabled,
     /// The payload carries a secret.
     Secret,
-    /// A retract of a message the agent did not post.
+    /// An edit or a deletion of a message the agent did not post, or an edit of one the gateway has no record of.
     NotOwnMessage,
     /// The instance is suspended.
     Suspended,
@@ -166,6 +169,10 @@ pub enum BlockReason {
     DeployEnvNotEnabled,
     /// An action without a kind of the vocabulary.
     UnknownKind,
+    /// An operator posting as an automated agent (§7.7).
+    OperatorAsAutomated,
+    /// A post of the gateway itself that is none of its fixed templates.
+    SystemNotAllowed,
 }
 
 impl BlockReason {
@@ -185,6 +192,8 @@ impl BlockReason {
             Self::ForeignConnection => "foreign_connection",
             Self::DeployEnvNotEnabled => "deploy_env_not_enabled",
             Self::UnknownKind => "unknown_kind",
+            Self::OperatorAsAutomated => "operator_as_automated",
+            Self::SystemNotAllowed => "system_not_allowed",
         }
     }
 }
@@ -281,8 +290,32 @@ pub fn trustable(kind: &str) -> bool {
     matches!(class_of(kind), Some('R' | 'G')) && !kind.starts_with("deploy.") && kind != "pr.merge"
 }
 
+/// What the gateway itself may post (`posted_as = system`): its fixed templates (§7.5), nothing else.
+fn system_post(op: ActionOp, kind: Option<&str>) -> bool {
+    matches!(
+        (op, kind),
+        (ActionOp::SystemDisclose, None)
+            | (ActionOp::ChatAck, Some("message.ack"))
+            | (ActionOp::TrackerComment, Some("comment.progress"))
+            | (ActionOp::TrackerAgentActivity, Some("message.progress"))
+    )
+}
+
+/// Whether an edit or a deletion names a message that is not the agent's to change. An edit whose original the gateway
+/// has no record of has the kind of a retract: nothing says what it would rewrite.
+fn not_own_message(i: &Input<'_>) -> bool {
+    match i.op {
+        ActionOp::ChatEdit => !i.facts.retract_own || i.kind == Some("message.retract"),
+        ActionOp::ChatDelete => !i.facts.retract_own,
+        _ => false,
+    }
+}
+
 fn hard_block(i: &Input<'_>) -> Option<BlockReason> {
     let f = i.facts;
+    if f.secret_hit.is_some() {
+        return Some(BlockReason::Secret);
+    }
     if !f.connection_active {
         return Some(BlockReason::ConnectionInactive);
     }
@@ -301,8 +334,14 @@ fn hard_block(i: &Input<'_>) -> Option<BlockReason> {
     if !f.target_routed {
         return Some(BlockReason::NotRouted);
     }
-    if f.secret_hit.is_some() {
-        return Some(BlockReason::Secret);
+    if i.posted_as == PostedAs::OperatorAsAgent && i.agent == AgentKind::Automated {
+        return Some(BlockReason::OperatorAsAutomated);
+    }
+    if i.posted_as == PostedAs::System && !system_post(i.op, i.kind) {
+        return Some(BlockReason::SystemNotAllowed);
+    }
+    if not_own_message(i) {
+        return Some(BlockReason::NotOwnMessage);
     }
     let Some(kind) = i.kind else {
         // only the disclosure has no kind, and only the gateway posts it
@@ -316,9 +355,6 @@ fn hard_block(i: &Input<'_>) -> Option<BlockReason> {
     }
     if listed(&i.release.forbidden, kind) {
         return Some(BlockReason::Forbidden);
-    }
-    if kind == "message.retract" && !f.retract_own {
-        return Some(BlockReason::NotOwnMessage);
     }
     if kind == "pr.merge" && !i.gate.merge_enabled {
         return Some(BlockReason::MergeNotEnabled);
@@ -356,17 +392,10 @@ pub fn evaluate(i: &Input<'_>) -> Decision {
     if let Some(reason) = hard_block(i) {
         return Decision::Block(reason);
     }
-    let Some(kind) = i.kind else {
+    // the gateway's own posts: the hard blocks let only its fixed templates through
+    let (Some(kind), PostedAs::Agent | PostedAs::OperatorAsAgent) = (i.kind, i.posted_as) else {
         return Decision::Execute(ExecBasis::System);
     };
-    if i.posted_as == PostedAs::System {
-        // fixed templates only ever carry message / comment kinds
-        return if matches!(class_of(kind), Some('A' | 'R')) && !kind.starts_with("deploy.") {
-            Decision::Execute(ExecBasis::System)
-        } else {
-            Decision::Block(BlockReason::Forbidden)
-        };
-    }
     // step 2: class C
     if class_of(kind) == Some('C') {
         return match i.agent {
@@ -420,6 +449,8 @@ pub fn evaluate(i: &Input<'_>) -> Decision {
 
 #[cfg(test)]
 mod tests {
+    use std::collections::BTreeSet;
+
     use ever_ops_connector_api::action::{ACTION_KINDS, KindFacts, kind_of};
 
     use super::*;
@@ -499,44 +530,206 @@ mod tests {
         out
     }
 
-    fn every_facts() -> Vec<KindFacts> {
+    /// Every kind `op` can have, whatever its target.
+    fn kinds(op: ActionOp) -> BTreeSet<Option<&'static str>> {
+        let originals = ["message.reply", "message.post", "message.external"];
         (0u8..64)
-            .map(|b| KindFacts {
-                own_ticket: b & 1 != 0,
-                to_closed_state: b & 2 != 0,
-                recipient_is_member: b & 4 != 0,
-                external_conversation: b & 8 != 0,
-                production_env: b & 16 != 0,
-                activity_is_response: b & 32 != 0,
+            .flat_map(|b| {
+                [None]
+                    .into_iter()
+                    .chain(originals.map(Some))
+                    .map(move |edited_kind| KindFacts {
+                        own_ticket: b & 1 != 0,
+                        to_closed_state: b & 2 != 0,
+                        recipient_is_member: b & 4 != 0,
+                        external_conversation: b & 8 != 0,
+                        production_env: b & 16 != 0,
+                        activity_is_response: b & 32 != 0,
+                        edited_kind,
+                    })
             })
+            .map(|kf| kind_of(op, kf))
             .collect()
     }
 
-    /// Every operation × kind facts × agent × gate (mode, waiver, trusted, consent, merge, envs) × poster.
+    /// Every operation × kind × target × agent × gate (mode, waiver, trusted, consent, merge, envs) × poster.
     fn sweep(mut check: impl FnMut(&Input<'_>, Decision)) {
         let r = release();
-        let f = facts();
+        let elsewhere = Facts {
+            deploy_env: Some("staging".to_owned()),
+            retract_own: false,
+            ..facts()
+        };
         let all_gates = gates();
         for op in ActionOp::ALL {
-            for kf in every_facts() {
-                let kind = kind_of(op, kf);
-                for agent in [AgentKind::Operated, AgentKind::Automated] {
-                    for gate in &all_gates {
-                        for posted_as in [PostedAs::Agent, PostedAs::OperatorAsAgent] {
-                            let i = Input {
-                                op,
-                                kind,
-                                posted_as,
-                                agent,
-                                gate,
-                                release: &r,
-                                facts: &f,
-                            };
-                            check(&i, evaluate(&i));
+            for kind in kinds(op) {
+                for f in [&facts(), &elsewhere] {
+                    for agent in [AgentKind::Operated, AgentKind::Automated] {
+                        for gate in &all_gates {
+                            for posted_as in
+                                [PostedAs::Agent, PostedAs::OperatorAsAgent, PostedAs::System]
+                            {
+                                let i = Input {
+                                    op,
+                                    kind,
+                                    posted_as,
+                                    agent,
+                                    gate,
+                                    release: &r,
+                                    facts: f,
+                                };
+                                check(&i, evaluate(&i));
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_gateway_itself_posts_its_fixed_templates_and_nothing_else() {
+        let templates = [
+            (ActionOp::SystemDisclose, None),
+            (ActionOp::ChatAck, Some("message.ack")),
+            (ActionOp::TrackerComment, Some("comment.progress")),
+            (ActionOp::TrackerAgentActivity, Some("message.progress")),
+        ];
+        let mut posted = BTreeSet::new();
+        sweep(|i, d| {
+            if i.posted_as == PostedAs::System {
+                if templates.contains(&(i.op, i.kind)) {
+                    assert_eq!(d, Decision::Execute(ExecBasis::System), "{i:?}");
+                    posted.insert(i.op);
+                } else {
+                    assert_eq!(d, Decision::Block(BlockReason::SystemNotAllowed), "{i:?}");
+                }
+            } else {
+                assert_ne!(d, Decision::Execute(ExecBasis::System), "{i:?}");
+            }
+        });
+        assert_eq!(
+            posted,
+            BTreeSet::from(templates.map(|(op, _)| op)),
+            "each template was posted"
+        );
+    }
+
+    #[test]
+    fn nobody_posts_as_an_automated_agent_and_an_operator_may_as_an_operated_one() {
+        let mut as_operated = 0;
+        sweep(|i, d| {
+            if i.posted_as == PostedAs::OperatorAsAgent {
+                if i.agent == AgentKind::Automated {
+                    assert_eq!(
+                        d,
+                        Decision::Block(BlockReason::OperatorAsAutomated),
+                        "{i:?}"
+                    );
+                } else if d == Decision::Execute(ExecBasis::OperatorPosted) {
+                    as_operated += 1;
+                }
+            }
+            if i.posted_as != PostedAs::OperatorAsAgent || i.agent == AgentKind::Operated {
+                assert_ne!(d, Decision::Block(BlockReason::OperatorAsAutomated));
+            }
+        });
+        assert!(as_operated > 0, "an operated agent's operator still posts");
+    }
+
+    #[test]
+    fn an_edit_is_decided_as_the_message_it_rewrites() {
+        // the release lets retracts go out on their own: that covers a deletion, never new words
+        let r = ReleasePolicy {
+            auto_approved: vec!["message.retract".into(), "message.ack".into()],
+            ..release()
+        };
+        let gate = Gate::default();
+        let decide = |op, edited_kind, retract_own| {
+            let f = Facts {
+                retract_own,
+                ..facts()
+            };
+            evaluate(&Input {
+                op,
+                kind: kind_of(
+                    op,
+                    KindFacts {
+                        edited_kind,
+                        ..KindFacts::default()
+                    },
+                ),
+                posted_as: PostedAs::Agent,
+                agent: AgentKind::Automated,
+                gate: &gate,
+                release: &r,
+                facts: &f,
+            })
+        };
+        let (edit, delete) = (ActionOp::ChatEdit, ActionOp::ChatDelete);
+        for original in [
+            "message.reply",
+            "message.post",
+            "message.external",
+            "message.ack",
+        ] {
+            assert_eq!(
+                decide(edit, Some(original), true),
+                Decision::Approve(Approver::Customer),
+                "{original}"
+            );
+            assert_eq!(
+                decide(edit, Some(original), false),
+                Decision::Block(BlockReason::NotOwnMessage),
+                "{original}"
+            );
+        }
+        assert_eq!(
+            decide(edit, None, true),
+            Decision::Block(BlockReason::NotOwnMessage),
+            "an edit of a message without a record"
+        );
+        assert_eq!(
+            decide(delete, None, true),
+            Decision::Execute(ExecBasis::NotGated)
+        );
+        assert_eq!(
+            decide(delete, None, false),
+            Decision::Block(BlockReason::NotOwnMessage)
+        );
+    }
+
+    #[test]
+    fn a_secret_is_reported_whatever_else_is_wrong() {
+        let r = release();
+        let gate = Gate::default();
+        let f = Facts {
+            secret_hit: Some("github_token".into()),
+            instance_suspended: true,
+            provider_frozen: true,
+            foreign_branded_connection: true,
+            ..Facts::default()
+        };
+        for posted_as in [PostedAs::Agent, PostedAs::OperatorAsAgent, PostedAs::System] {
+            let mut i = Input {
+                op: ActionOp::ChatReply,
+                kind: Some("message.reply"),
+                posted_as,
+                agent: AgentKind::Automated,
+                gate: &gate,
+                release: &r,
+                facts: &f,
+            };
+            assert_eq!(evaluate(&i), Decision::Block(BlockReason::Secret));
+            let without = Facts {
+                secret_hit: None,
+                ..f.clone()
+            };
+            i.facts = &without;
+            assert_eq!(
+                evaluate(&i),
+                Decision::Block(BlockReason::ConnectionInactive)
+            );
         }
     }
 
@@ -626,8 +819,7 @@ mod tests {
         let r = release();
         let f = facts();
         for op in ActionOp::ALL {
-            for kf in every_facts() {
-                let kind = kind_of(op, kf);
+            for kind in kinds(op) {
                 for gate in gates().into_iter().filter(|g| !g.waiver_current) {
                     let i = Input {
                         op,

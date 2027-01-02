@@ -188,7 +188,7 @@ async fn linear_connects_and_its_webhooks_are_verified_redacted_and_stored_once(
     let app = api
         .post(
             "/v1/staff/gateway/apps",
-            Req::as_(&staff).json(registration),
+            Req::as_(&staff).json(registration.clone()),
         )
         .await?;
     expect(&app, StatusCode::OK, None, "register the app")?;
@@ -345,6 +345,34 @@ async fn linear_connects_and_its_webhooks_are_verified_redacted_and_stored_once(
     .fetch_one(&api.sys)
     .await?;
     ensure!(holders == 1, "{holders} orgs hold the workspace");
+
+    // ── an app with connections keeps the agent it speaks for ─────────────────────────────────────────
+    let mut another = registration.clone();
+    another["agent_slug"] = json!("fx-a-operated");
+    let moved = api
+        .post("/v1/staff/gateway/apps", Req::as_(&staff).json(another))
+        .await?;
+    expect(
+        &moved,
+        StatusCode::UNPROCESSABLE_ENTITY,
+        Some("validation"),
+        "another agent for an app somebody connected (control)",
+    )?;
+    ensure!(
+        moved.json.to_string().contains("has connections"),
+        "{}",
+        moved.json
+    );
+    expect(
+        &api.post(
+            "/v1/staff/gateway/apps",
+            Req::as_(&staff).json(registration),
+        )
+        .await?,
+        StatusCode::OK,
+        None,
+        "the same agent again",
+    )?;
 
     // ── routes: the engagement's instance listens on the Linear team ──────────────────────────────────
     let (instance, engagement): (Uuid, Uuid) = sqlx::query_as(

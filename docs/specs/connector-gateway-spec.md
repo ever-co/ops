@@ -344,7 +344,7 @@ mapped, else `external`).
 | `tracker.issue_assigned` **T** · `tracker.issue_unassigned` | assignee/delegate set to / removed from our agent |
 | `tracker.issue_state_changed` | workflow state change (`from`/`to` with `state_type`) |
 | `tracker.issue_commented` · `tracker.comment_mention` **T** | comments; comments mentioning our agent |
-| `tracker.agent_session` **T** | Linear `AgentSessionEvent` created/prompted (verify) |
+| `tracker.agent_session` **T** | Linear `AgentSessionEvent` created/prompted, on an issue |
 | `code.pr_opened` · `code.pr_updated` · `code.pr_closed` · `code.pr_merged` | `pull_request` opened / synchronize+edited / closed unmerged / closed merged |
 | `code.review_requested` **T** · `code.review_submitted` **T** (our PRs) · `code.review_comment` · `code.pr_comment` · `code.mention` **T** | `pull_request.review_requested`, `pull_request_review`, `pull_request_review_comment/_thread`, `issue_comment` on PRs, `@<bot-login>` |
 | `code.ci_completed` **T** (our red PR) · `code.push` · `code.repo_access_changed` | `check_suite`/`workflow_run`/`status`; `push`; `installation_repositories`, `repository` |
@@ -368,7 +368,7 @@ TrackerIssue    { issue_id, identifier: Option<String> /* ENG-123 */, title, des
                   url, changed_fields: Vec<String>, from_state: Option<StateRef>, to_state: Option<StateRef> }
 StateRef        { id, name, state_type /* triage|backlog|unstarted|started|review|completed|canceled */ }
 TrackerComment  { issue: TrackerIssue, comment_id, body, parent_comment_id: Option<String> }
-AgentSession    { session_id, issue: TrackerIssue, prompt: Option<String>, action }
+AgentSession    { session_id, issue: TrackerIssue, prompt: Option<String> /* what the person wrote; created: the tool's context */, action }
 CodePullRequest { repo /* owner/name */, number, title, body: Option<String>, head_ref, head_sha, base_ref, draft,
                   author: Actor, url, opened_by_us: bool, requested_reviewers: Vec<Actor> }
 CodeReview      { pr: CodePullRequest, review_id, state, body: Option<String> }
@@ -424,7 +424,7 @@ kind from the op and its target; for the merge and deploy operations the op name
 | `chat.reply` | `message.reply` | `{text, blocks?, files?}` in a thread | per `agent.toml` | slack, telegram, discord |
 | `chat.post` | `message.post` | `{text, blocks?}` top-level | yes | slack, telegram, discord |
 | `chat.dm` | `message.reply` to a mapped client member in a bound DM; else `message.external` | `{user_ref, text}` | yes if the recipient is not a client member | slack, telegram, discord |
-| `chat.edit` / `chat.delete` | `message.retract` | `{provider_ref, text?}` own messages only | edit is re-checked as the original message's kind; delete never | slack, telegram, discord |
+| `chat.edit` / `chat.delete` | `message.retract` | `{provider_ref, text?}` own messages only | edit is re-checked as the original message's kind (an ack as a reply); delete never | slack, telegram, discord |
 | `chat.react` | `message.ack` | `{message_ref, emoji}` | never | slack, telegram, discord |
 | `chat.upload` | `message.reply` | `{file_ref, title, comment?}` | as `chat.reply` | slack, telegram, discord |
 | `chat.typing` | `message.ack` | `{}` | never | telegram, discord |
@@ -880,8 +880,10 @@ request from 14:05" (no new approval needed).
 
 1. **Hard blocks:** connection not `active`; target outside the instance's routes; op unsupported by the tool;
    a kind in the release's `forbidden` list (always the class F floor); `pr.merge` without the engagement's "agent may
-   merge" flag; payload hits a secret pattern (§11.1) → `blocked` + critical needs-a-look; `message.retract` of messages
-   we did not post; instance `suspended`; the instance's **provider (agency) frozen** (`provider_freezes`, §14); the
+   merge" flag; payload hits a secret pattern (§11.1, checked first) → `blocked` + critical needs-a-look; an edit or
+   `message.retract` of messages we did not post; `posted_as = operator_as_agent` for an automated agent (§7.7);
+   `posted_as = system` for anything but the gateway's fixed templates (the disclosure, an ack, a progress comment or
+   activity); instance `suspended`; the instance's **provider (agency) frozen** (`provider_freezes`, §14); the
    action's connection is provider-branded for a **different** provider than the instance's (defence in depth behind the
    routes trigger of §3.1). `deploy.*` to an environment the customer has not enabled ("agent may deploy to <env>")
    is a hard block too.
